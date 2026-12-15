@@ -14,7 +14,7 @@ public sealed record UpdateInfo(bool Available, string CurrentVersion, string La
 public static class UpdateService
 {
     // Set this to your GitHub repo: "owner/repo"
-    public const string Repo = "OWNER/AstraTweak";
+    public const string Repo = "arapxd/AstraTweak";
 
     private static readonly HttpClient Http = CreateClient();
 

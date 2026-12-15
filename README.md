@@ -31,14 +31,10 @@ Some changes require a restart.
 
 ## Install
 
-### Installer (recommended)
+### Installer
 1. Download the latest `AstraTweak-Setup.exe` from [Releases](../../releases/latest).
 2. Run the installer.
 3. Launch Astra Tweak from Start Menu or desktop shortcut.
-
-### Portable
-1. Download `AstraTweak.exe` from [Releases](../../releases/latest).
-2. Run it as administrator.
 
 ## Auto update
 
