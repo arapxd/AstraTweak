@@ -1,0 +1,33 @@
+<UserControl x:Class="AstraTweak.Views.BackupPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AstraTweak.Controls"
+             xmlns:loc="clr-namespace:AstraTweak.Services"
+             Background="Transparent">
+    <ScrollViewer>
+        <StackPanel Margin="32,28,32,30">
+            <TextBlock Text="{loc:Tr Geri Yükleme Noktası}" Style="{StaticResource Title}" />
+            <TextBlock Text="{loc:Tr 'Windows’un kendi geri yükleme noktasını oluştur.'}" Style="{StaticResource Subtitle}" />
+
+            <controls:GlassCard Style="{StaticResource Card}" Margin="0,18,0,0">
+                <StackPanel>
+                    <TextBlock Text="{loc:Tr Windows Geri Yükleme Noktası}" Style="{StaticResource CardTitle}" />
+                    <TextBlock Text="{loc:Tr 'Sistem değişikliklerinden önce Windows geri yükleme noktası oluşturur. Bu işlem Windows Sistem Geri Yükleme özelliğini kullanır.'}" Style="{StaticResource Small}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                    <WrapPanel Margin="0,16,0,0">
+                        <Button x:Name="CreateBtn" Style="{StaticResource PrimaryButton}" Click="OnCreateRestorePointClick">
+                            <TextBlock Text="{loc:Tr Geri yükleme noktası oluştur}" />
+                        </Button>
+                    </WrapPanel>
+                    <TextBlock x:Name="StatusText" Style="{StaticResource Caption}" Margin="0,12,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </controls:GlassCard>
+
+            <controls:GlassCard Style="{StaticResource Card}" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="{loc:Tr Not}" Style="{StaticResource CardTitle}" />
+                    <TextBlock Text="{loc:Tr 'Geri yükleme noktası oluşturmak için yönetici izni ve Windows Sistem Koruması açık olmalıdır. Uygulama boş log tutmaz.'}" Style="{StaticResource Small}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </controls:GlassCard>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

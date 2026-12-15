@@ -1,0 +1,225 @@
+<UserControl x:Class="AstraTweak.Views.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AstraTweak.Controls"
+             xmlns:loc="clr-namespace:AstraTweak.Services"
+             Background="Transparent">
+    <ScrollViewer>
+        <StackPanel Margin="32,28,32,30">
+            <StackPanel>
+                <TextBlock Text="{loc:Tr Ayarlar}" Style="{StaticResource Title}" />
+                <TextBlock Text="{loc:Tr 'Görünüm, davranış ve uygulama tercihlerini yapılandır.'}" Style="{StaticResource Subtitle}" />
+            </StackPanel>
+
+            <Grid Margin="0,26,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.08*" />
+                    <ColumnDefinition Width="24" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel>
+                    <controls:GlassCard Style="{StaticResource Card}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource IconTile}">
+                                    <Path Data="{StaticResource IcoSun}" Style="{StaticResource Icon}" />
+                                </Border>
+                                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:Tr Görünüm}" Style="{StaticResource CardTitle}" />
+                                    <TextBlock Text="{loc:Tr 'Koyu, açık ya da Windows ayarını izle.'}" Style="{StaticResource Small}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                                <RadioButton x:Name="RbDark" GroupName="Theme" Style="{StaticResource Segment}" IsChecked="True" Margin="0,0,8,0" Checked="OnThemeChanged">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IcoMoon}" Style="{StaticResource Icon}" Width="14" Height="14" VerticalAlignment="Center" />
+                                        <TextBlock Text="{loc:Tr Koyu}" Margin="7,0,0,0" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="RbLight" GroupName="Theme" Style="{StaticResource Segment}" Margin="0,0,8,0" Checked="OnThemeChanged">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IcoSun}" Style="{StaticResource Icon}" Width="14" Height="14" VerticalAlignment="Center" />
+                                        <TextBlock Text="{loc:Tr Açık}" Margin="7,0,0,0" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="RbSystem" GroupName="Theme" Style="{StaticResource Segment}" Checked="OnThemeChanged">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IcoMonitor}" Style="{StaticResource Icon}" Width="14" Height="14" VerticalAlignment="Center" />
+                                        <TextBlock Text="{loc:Tr Sistem}" Margin="7,0,0,0" />
+                                    </StackPanel>
+                                </RadioButton>
+                            </StackPanel>
+
+                            <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="0,16,0,16" />
+
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource IconTile}">
+                                    <Path Data="{StaticResource IcoLang}" Style="{StaticResource Icon}" />
+                                </Border>
+                                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:Tr Dil}" Style="{StaticResource CardTitle}" />
+                                    <TextBlock Text="{loc:Tr 'Arayüz dilini değiştir.'}" Style="{StaticResource Small}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                                <RadioButton x:Name="RbTr" GroupName="Lang" Style="{StaticResource Segment}" IsChecked="True" Margin="0,0,8,0" Checked="OnLanguageChanged">
+                                    <TextBlock Text="Türkçe" />
+                                </RadioButton>
+                                <RadioButton x:Name="RbEn" GroupName="Lang" Style="{StaticResource Segment}" Checked="OnLanguageChanged">
+                                    <TextBlock Text="English" />
+                                </RadioButton>
+                            </StackPanel>
+                        </StackPanel>
+                    </controls:GlassCard>
+
+                    <controls:GlassCard Style="{StaticResource Card}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource IconTile}">
+                                    <Path Data="{StaticResource IcoCompass}" Style="{StaticResource Icon}" Width="14" Height="14" />
+                                </Border>
+                                <TextBlock Text="{loc:Tr Davranış}" Style="{StaticResource CardTitle}" Margin="12,0,0,0" />
+                            </StackPanel>
+
+                            <Grid Margin="0,18,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Tr Animasyonlar}" Style="{StaticResource Body}" />
+                                    <TextBlock Text="{loc:Tr 'Sayfa geçişleri ve geçiş efektleri.'}" Style="{StaticResource Small}" Margin="0,3,0,0" />
+                                </StackPanel>
+                                <CheckBox x:Name="MotionToggle" Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="True" VerticalAlignment="Center" Click="OnMotionChanged" />
+                            </Grid>
+                            <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="0,14,0,14" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Tr Kompakt mod}" Style="{StaticResource Body}" />
+                                    <TextBlock Text="{loc:Tr 'Daha sıkı yerleşim ve daha az boşluk.'}" Style="{StaticResource Small}" Margin="0,3,0,0" />
+                                </StackPanel>
+                                <CheckBox x:Name="CompactToggle" Grid.Column="1" Style="{StaticResource ToggleSwitch}" VerticalAlignment="Center" Click="OnCompactChanged" />
+                            </Grid>
+                            <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="0,14,0,14" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Tr Canlı sistem metrikleri}" Style="{StaticResource Body}" />
+                                    <TextBlock Text="{loc:Tr 'Üst çubukta CPU, RAM ve disk kullanımını göster.'}" Style="{StaticResource Small}" Margin="0,3,0,0" />
+                                </StackPanel>
+                                <CheckBox x:Name="LiveToggle" Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="True" VerticalAlignment="Center" Click="OnLiveChanged" />
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="0,14,0,14" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Tr Hızlı tur}" Style="{StaticResource Body}" />
+                                    <TextBlock Text="{loc:Tr 'Astra Tweak özelliklerinin kısa bir turu.'}" Style="{StaticResource Small}" Margin="0,3,0,0" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Click="OnTourClick">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IcoCompass}" Style="{StaticResource Icon}" Width="12" Height="12" />
+                                        <TextBlock Text="{loc:Tr Turu başlat}" Margin="7,0,0,0" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <TextBlock Text="{loc:Tr Değişiklikler otomatik kaydedilir.}" Style="{StaticResource Caption}" Margin="0,26,0,0" />
+                        </StackPanel>
+                    </controls:GlassCard>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2">
+                    <controls:GlassCard Style="{StaticResource Card}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource IconTileSmall}">
+                                    <Path Data="{StaticResource IcoKeyboard}" Style="{StaticResource Icon}" Width="14" Height="14" />
+                                </Border>
+                                <TextBlock Text="{loc:Tr Klavye kısayolları}" Style="{StaticResource CardTitle}" Margin="9,0,0,0" />
+                            </StackPanel>
+
+                            <Grid Margin="0,16,0,0">
+                                <TextBlock Text="{loc:Tr Komut paleti}" Style="{StaticResource Small}" />
+                                <Border Style="{StaticResource Kbd}" HorizontalAlignment="Right"><TextBlock Text="Ctrl K" Style="{StaticResource KbdText}" /></Border>
+                            </Grid>
+                            <Grid Margin="0,12,0,0">
+                                <TextBlock Text="{loc:Tr Genel Bakış}" Style="{StaticResource Small}" />
+                                <Border Style="{StaticResource Kbd}" HorizontalAlignment="Right"><TextBlock Text="Ctrl 1" Style="{StaticResource KbdText}" /></Border>
+                            </Grid>
+                            <Grid Margin="0,12,0,0">
+                                <TextBlock Text="{loc:Tr Oyun &amp; Performans}" Style="{StaticResource Small}" />
+                                <Border Style="{StaticResource Kbd}" HorizontalAlignment="Right"><TextBlock Text="Ctrl 2" Style="{StaticResource KbdText}" /></Border>
+                            </Grid>
+                            <Grid Margin="0,12,0,0">
+                                <TextBlock Text="{loc:Tr Başlangıç}" Style="{StaticResource Small}" />
+                                <Border Style="{StaticResource Kbd}" HorizontalAlignment="Right"><TextBlock Text="Ctrl 3" Style="{StaticResource KbdText}" /></Border>
+                            </Grid>
+                            <Grid Margin="0,12,0,0">
+                                <TextBlock Text="{loc:Tr Yedek &amp; Geri Yükle}" Style="{StaticResource Small}" />
+                                <Border Style="{StaticResource Kbd}" HorizontalAlignment="Right"><TextBlock Text="Ctrl 4" Style="{StaticResource KbdText}" /></Border>
+                            </Grid>
+                            <Grid Margin="0,12,0,0">
+                                <TextBlock Text="{loc:Tr Temizlik}" Style="{StaticResource Small}" />
+                                <Border Style="{StaticResource Kbd}" HorizontalAlignment="Right"><TextBlock Text="Ctrl 9" Style="{StaticResource KbdText}" /></Border>
+                            </Grid>
+                            <Grid Margin="0,12,0,0">
+                                <TextBlock Text="{loc:Tr Ağ}" Style="{StaticResource Small}" />
+                                <Border Style="{StaticResource Kbd}" HorizontalAlignment="Right"><TextBlock Text="Ctrl 5" Style="{StaticResource KbdText}" /></Border>
+                            </Grid>
+                            <Grid Margin="0,12,0,0">
+                                <TextBlock Text="{loc:Tr Hizmetler}" Style="{StaticResource Small}" />
+                                <Border Style="{StaticResource Kbd}" HorizontalAlignment="Right"><TextBlock Text="Ctrl 6" Style="{StaticResource KbdText}" /></Border>
+                            </Grid>
+                            <Grid Margin="0,12,0,0">
+                                <TextBlock Text="{loc:Tr Ayarlar}" Style="{StaticResource Small}" />
+                                <Border Style="{StaticResource Kbd}" HorizontalAlignment="Right"><TextBlock Text="Ctrl 7" Style="{StaticResource KbdText}" /></Border>
+                            </Grid>
+                            <Grid Margin="0,12,0,0">
+                                <TextBlock Text="{loc:Tr Hakkında}" Style="{StaticResource Small}" />
+                                <Border Style="{StaticResource Kbd}" HorizontalAlignment="Right"><TextBlock Text="Ctrl 8" Style="{StaticResource KbdText}" /></Border>
+                            </Grid>
+                        </StackPanel>
+                    </controls:GlassCard>
+
+                    <controls:GlassCard Style="{StaticResource Card}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource IconTileSmall}">
+                                    <Path Data="{StaticResource IcoZap}" Style="{StaticResource Icon}" Width="14" Height="14" />
+                                </Border>
+                                <TextBlock Text="{loc:Tr Bu PC Profili}" Style="{StaticResource CardTitle}" Margin="9,0,0,0" />
+                            </StackPanel>
+                            <TextBlock Text="{loc:Tr 'Bu bilgisayardaki mevcut güç planını ve NVIDIA ayarlarını kopyalayıp profil olarak kaydedin.'}" Style="{StaticResource Small}" Margin="0,10,0,0" TextWrapping="Wrap" />
+                            <WrapPanel Margin="0,14,0,0">
+                                <Button Style="{StaticResource SecondaryButton}" Margin="0,0,8,8" Click="OnCopyPowerPlanClick">
+                                    <TextBlock Text="{loc:Tr Güç planını kopyala}" />
+                                </Button>
+                                <Button Style="{StaticResource SecondaryButton}" Margin="0,0,8,8" Click="OnSaveNvidiaClick">
+                                    <TextBlock Text="{loc:Tr NVIDIA ayarlarını kaydet}" />
+                                </Button>
+                                <Button Style="{StaticResource SecondaryButton}" Margin="0,0,0,8" Click="OnApplyNvidiaClick">
+                                    <TextBlock Text="{loc:Tr Kayıtlı NVIDIA ayarlarını uygula}" />
+                                </Button>
+                            </WrapPanel>
+                            <TextBlock x:Name="ProfileStatus" Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </controls:GlassCard>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

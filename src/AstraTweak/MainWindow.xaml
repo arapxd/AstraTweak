@@ -1,0 +1,337 @@
+<Window x:Class="AstraTweak.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:AstraTweak.Controls"
+        xmlns:loc="clr-namespace:AstraTweak.Services"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="Astra Tweak" Width="1440" Height="900" MinWidth="1180" MinHeight="740"
+        WindowStartupLocation="CenterScreen" WindowStyle="SingleBorderWindow" ResizeMode="CanResize"
+        Background="{DynamicResource BgBase}" Foreground="{DynamicResource TextPrimary}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display" PreviewKeyDown="OnPreviewKeyDown">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" CornerRadius="12"
+                            GlassFrameThickness="0" UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Grid x:Name="Root">
+        <Canvas x:Name="ParticleCanvas" IsHitTestVisible="False" Panel.ZIndex="0" />
+        <Grid ClipToBounds="True" IsHitTestVisible="False">
+            <controls:LineWaves x:Name="Waves" LineBrush="{DynamicResource WaveLine}" />
+            <Border Background="{DynamicResource WaveVignette}" />
+        </Grid>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="280" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ================= Sidebar ================= -->
+            <Border Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderSubtle}"
+                    BorderThickness="0,0,1,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="64" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="22,0,0,0">
+                        <Rectangle Width="27" Height="25" Fill="{DynamicResource TextPrimary}" VerticalAlignment="Center">
+                            <Rectangle.OpacityMask>
+                                <ImageBrush ImageSource="pack://application:,,,/Assets/logo.png" Stretch="Uniform" />
+                            </Rectangle.OpacityMask>
+                        </Rectangle>
+                        <TextBlock Text="Astra" FontSize="15.5" FontWeight="Bold" Margin="10,0,0,0"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="{loc:Tr Tweak}" FontSize="15.5" FontWeight="SemiBold" Margin="5,0,0,0"
+                                   Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <Button Grid.Row="1" Style="{StaticResource ActionTile}" Height="38" Margin="14,8,14,14"
+                            HorizontalContentAlignment="Stretch" Click="OnSearchClick">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IcoSearch}" Style="{StaticResource Icon}"
+                                  Width="15" Height="15" Stroke="{DynamicResource TextTertiary}" />
+                            <TextBlock Text="{loc:Tr Ara}" FontSize="12.5" Margin="8,0,0,0"
+                                       Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,0,0,0">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Tr GENEL}" Style="{StaticResource SectionLabel}" Margin="22,4,0,6" />
+                            <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Tag="overview"
+                                         IsChecked="True" Checked="OnNavChecked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IcoGrid}" Style="{StaticResource Icon}" />
+                                    <TextBlock Text="{loc:Tr Genel Bakış}" Margin="11,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+
+                            <TextBlock Text="{loc:Tr OPTİMİZASYON}" Style="{StaticResource SectionLabel}" Margin="22,18,0,6" />
+                            <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Tag="performance"
+                                         Checked="OnNavChecked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IcoGauge}" Style="{StaticResource Icon}" />
+                                    <TextBlock Text="{loc:Tr Oyun &amp; Performans}" Margin="11,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Tag="startup"
+                                         Checked="OnNavChecked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IcoRocket}" Style="{StaticResource Icon}" />
+                                    <TextBlock Text="{loc:Tr Başlangıç}" Margin="11,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Tag="backup"
+                                         Checked="OnNavChecked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IcoHistory}" Style="{StaticResource Icon}" />
+                                    <TextBlock Text="{loc:Tr Geri Yükleme Noktası}" Margin="11,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Tag="cleanup"
+                                         Checked="OnNavChecked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IcoTrash}" Style="{StaticResource Icon}" />
+                                    <TextBlock Text="{loc:Tr Temizlik}" Margin="11,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Tag="gpu" Checked="OnNavChecked">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IcoMonitor}" Style="{StaticResource Icon}" />
+                        <TextBlock Text="{loc:Tr Ekran Kartı}" Margin="11,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Tag="network"
+                                         Checked="OnNavChecked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IcoGlobe}" Style="{StaticResource Icon}" />
+                                    <TextBlock Text="{loc:Tr Ağ}" Margin="11,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Tag="services"
+                                         Checked="OnNavChecked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IcoShield}" Style="{StaticResource Icon}" />
+                                    <TextBlock Text="{loc:Tr Hizmetler}" Margin="11,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+
+                            <TextBlock Text="{loc:Tr UYGULAMA}" Style="{StaticResource SectionLabel}" Margin="22,18,0,6" />
+                            <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Tag="settings"
+                                         Checked="OnNavChecked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IcoSettings}" Style="{StaticResource Icon}" />
+                                    <TextBlock Text="{loc:Tr Ayarlar}" Margin="11,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Tag="about"
+                                         Checked="OnNavChecked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IcoInfo}" Style="{StaticResource Icon}" />
+                                    <TextBlock Text="{loc:Tr Hakkında}" Margin="11,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <controls:GlassCard Grid.Row="4" Style="{StaticResource Card}" Margin="18,0,14,18" Padding="13">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Image Source="Assets/logo.png" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="Astra Tweak" FontSize="12.5" FontWeight="SemiBold" />
+                                <TextBlock Text="{loc:Tr Performans ve optimizasyon}" FontSize="10.5" Margin="0,2,0,0" Foreground="{DynamicResource TextSecondary}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </controls:GlassCard>
+                </Grid>
+            </Border>
+
+            <!-- ================= Right side ================= -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="58" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid x:Name="TopBar" Background="Transparent" MouseLeftButtonDown="OnTitleBarDrag">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.ColumnSpan="3" Background="{DynamicResource TopBarGlass}"
+                            BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1" />
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="26,0,0,0">
+                        <TextBlock x:Name="CrumbCategory" Text="{loc:Tr Genel}" FontSize="12.5"
+                                   Foreground="{DynamicResource TextTertiary}" />
+                        <Path Data="{StaticResource IcoChevronRight}" Style="{StaticResource Icon}"
+                              Width="11" Height="11" Stroke="{DynamicResource TextTertiary}" Margin="7,0" />
+                        <TextBlock x:Name="CrumbPage" Text="{loc:Tr Genel Bakış}" FontSize="12.5" FontWeight="SemiBold" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}"
+                                BorderThickness="1" CornerRadius="9" Padding="12,5" Margin="0,0,10,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse x:Name="LiveDot" Width="6" Height="6" Fill="{StaticResource GreenDot}"
+                                         VerticalAlignment="Center" />
+                                <TextBlock x:Name="LiveText" Text="{loc:Tr Canlı}" FontSize="12" Margin="6,0,14,0"
+                                           Foreground="{DynamicResource TextSecondary}" />
+                                <Path Data="{StaticResource IcoCpu}" Style="{StaticResource Icon}" Width="13"
+                                      Height="13" Stroke="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
+                                <TextBlock Text="{loc:Tr CPU}" Style="{StaticResource Caption}" Margin="6,0,0,0" />
+                                <TextBlock x:Name="TopCpu" Text="0%" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0" />
+                                <Path Data="{StaticResource IcoRam}" Style="{StaticResource Icon}" Width="13"
+                                      Height="13" Stroke="{DynamicResource TextTertiary}" VerticalAlignment="Center"
+                                      Margin="14,0,0,0" />
+                                <TextBlock Text="{loc:Tr RAM}" Style="{StaticResource Caption}" Margin="6,0,0,0" />
+                                <TextBlock x:Name="TopRam" Text="0%" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0" />
+                                <Path Data="{StaticResource IcoDisk}" Style="{StaticResource Icon}" Width="13"
+                                      Height="13" Stroke="{DynamicResource TextTertiary}" VerticalAlignment="Center"
+                                      Margin="14,0,0,0" />
+                                <TextBlock Text="{loc:Tr Disk}" Style="{StaticResource Caption}" Margin="6,0,0,0" />
+                                <TextBlock x:Name="TopDisk" Text="0%" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource WinButton}" Click="OnMinimizeClick" ToolTip="{loc:Tr Küçült}">
+                                <Path Data="{StaticResource IcoMin}" Style="{StaticResource Icon}" Width="14" Height="14" />
+                            </Button>
+                            <Button Style="{StaticResource WinButton}" Click="OnMaximizeClick" ToolTip="{loc:Tr Büyüt}">
+                                <Path x:Name="MaxIcon" Data="{StaticResource IcoMax}" Style="{StaticResource Icon}"
+                                      Width="13" Height="13" />
+                            </Button>
+                            <Button Style="{StaticResource WinCloseButton}" Click="OnCloseClick" ToolTip="{loc:Tr Kapat}">
+                                <Path Data="{StaticResource IcoClose}" Style="{StaticResource Icon}" Width="14" Height="14" />
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+
+                <ContentControl x:Name="PageHost" Grid.Row="1">
+                    <ContentControl.RenderTransform>
+                        <TranslateTransform x:Name="PageShift" />
+                    </ContentControl.RenderTransform>
+                </ContentControl>
+            </Grid>
+        </Grid>
+
+        <!-- ================= Command palette ================= -->
+        <Grid x:Name="PaletteLayer" Visibility="Collapsed" Panel.ZIndex="10" Background="#99000000"
+              MouseDown="OnPaletteBackdropDown">
+            <Border Width="560" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,108,0,0"
+                    Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderStrong}"
+                    BorderThickness="1" CornerRadius="14" Padding="8">
+                <Border.Effect>
+                    <DropShadowEffect Color="#000000" BlurRadius="42" ShadowDepth="14" Opacity="0.5" />
+                </Border.Effect>
+                <StackPanel>
+                    <Grid Margin="10,9,10,7">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IcoSearch}" Style="{StaticResource Icon}"
+                                  Stroke="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
+                            <TextBox x:Name="PaletteInput" Style="{StaticResource PaletteInput}" Width="470"
+                                     Margin="10,0,0,0" TextChanged="OnPaletteTextChanged" />
+                        </StackPanel>
+                        <TextBlock x:Name="PaletteHint" Text="{loc:Tr Sayfa veya komut ara...}" FontSize="14"
+                                   Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"
+                                   Margin="32,0,0,0" IsHitTestVisible="False" />
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource SeparatorBrush}" Margin="8,0" />
+                    <ListBox x:Name="PaletteList" Style="{StaticResource PaletteList}" MaxHeight="330"
+                             Margin="2,4,2,2" PreviewMouseLeftButtonUp="OnPaletteItemClick">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{Binding Icon}" Style="{StaticResource Icon}"
+                                              Stroke="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                                        <StackPanel Margin="11,0,0,0">
+                                            <TextBlock Text="{Binding Title}" FontSize="13"
+                                                       Foreground="{DynamicResource TextPrimary}" />
+                                            <TextBlock Text="{Binding Category}" FontSize="10.5" Margin="0,1,0,0"
+                                                       Foreground="{DynamicResource TextTertiary}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <Border Style="{StaticResource Kbd}" HorizontalAlignment="Right" Padding="6,2"
+                                            Visibility="{Binding ShortcutVis}">
+                                        <TextBlock Text="{Binding Shortcut}" Style="{StaticResource KbdText}" FontSize="10" />
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ================= Confirm / info dialog ================= -->
+        <Grid x:Name="DialogLayer" Visibility="Collapsed" Panel.ZIndex="14" Background="#A6000000">
+            <controls:GlassCard Style="{StaticResource Card}" Width="470" VerticalAlignment="Center"
+                                HorizontalAlignment="Center" Padding="26,24">
+                <StackPanel>
+                    <TextBlock x:Name="DialogTitle" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" />
+                    <TextBlock x:Name="DialogMessage" Style="{StaticResource Body}" Margin="0,10,0,0" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+                        <Button x:Name="DialogCancel" Style="{StaticResource SecondaryButton}" Click="OnDialogCancel" />
+                        <Button x:Name="DialogOk" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
+                                Click="OnDialogOk" />
+                    </StackPanel>
+                </StackPanel>
+            </controls:GlassCard>
+        </Grid>
+
+        <!-- ================= Guided tour ================= -->
+        <Grid x:Name="TourLayer" Visibility="Collapsed" Panel.ZIndex="16" Background="#B8000000">
+            <controls:GlassCard Style="{StaticResource Card}" Width="500" VerticalAlignment="Center"
+                                HorizontalAlignment="Center" Padding="28,26">
+                <StackPanel>
+                    <Grid>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource IconTileBg}">
+                                <Path Data="{StaticResource IcoCompass}" Style="{StaticResource IconAccent}" Width="17" Height="17" />
+                            </Border>
+                            <TextBlock Text="{loc:Tr Astra Tweak}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" />
+                        </StackPanel>
+                        <TextBlock x:Name="TourStep" Style="{StaticResource Caption}" HorizontalAlignment="Right"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBlock x:Name="TourTitle" FontSize="20" FontWeight="Bold" Margin="0,16,0,0" TextWrapping="Wrap" />
+                    <TextBlock x:Name="TourBody" Style="{StaticResource Body}" Margin="0,8,0,0" />
+                    <Grid Margin="0,24,0,0">
+                        <Button x:Name="TourSkip" Style="{StaticResource GhostButton}" Content="{loc:Tr Geç}"
+                                HorizontalAlignment="Left" Click="OnTourSkip" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="TourBack" Style="{StaticResource SecondaryButton}" Content="{loc:Tr Geri}"
+                                    Margin="0,0,8,0" Click="OnTourBack" />
+                            <Button x:Name="TourNext" Style="{StaticResource PrimaryButton}" Content="{loc:Tr İleri}"
+                                    Click="OnTourNext" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </controls:GlassCard>
+        </Grid>
+
+        <!-- ================= Toast ================= -->
+        <Border x:Name="Toast" Visibility="Collapsed" Opacity="0" Panel.ZIndex="20"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,28"
+                Background="{DynamicResource BgElevated}" BorderBrush="{DynamicResource BorderStrong}"
+                BorderThickness="1" CornerRadius="10" Padding="14,10">
+            <StackPanel Orientation="Horizontal">
+                <Path Data="{StaticResource IcoInfo}" Style="{StaticResource Icon}" Width="16" Height="16"
+                      Stroke="{StaticResource Accent}" VerticalAlignment="Center" />
+                <TextBlock x:Name="ToastText" Margin="9,0,0,0" FontSize="12.5" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextPrimary}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

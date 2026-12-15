@@ -1,0 +1,105 @@
+<UserControl x:Class="AstraTweak.Views.GpuPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AstraTweak.Controls"
+             xmlns:loc="clr-namespace:AstraTweak.Services"
+             Background="Transparent">
+    <ScrollViewer>
+        <StackPanel Margin="32,28,32,30">
+            <TextBlock Text="{loc:Tr Ekran Kartı}" Style="{StaticResource Title}" />
+            <TextBlock Text="{loc:Tr 'Ekran kartını izle, araçlarını aç, NVIDIA ayarlarını uygula.'}" Style="{StaticResource Subtitle}" />
+
+            <controls:GlassCard Style="{StaticResource Card}" Margin="0,18,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource IconTile}">
+                            <Path Data="{StaticResource IcoMonitor}" Style="{StaticResource Icon}" />
+                        </Border>
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="GpuName" Text="Yükleniyor..." Style="{StaticResource CardTitle}" />
+                            <TextBlock x:Name="GpuSub" Text="" Style="{StaticResource Small}" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnOpenNcpClick">
+                            <TextBlock Text="{loc:Tr NVIDIA Denetim Masası}" />
+                        </Button>
+                        <Button Style="{StaticResource SecondaryButton}" Click="OnOpenGfxClick">
+                            <TextBlock Text="{loc:Tr Windows grafik ayarları}" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </controls:GlassCard>
+
+            <TextBlock Text="{loc:Tr CANLI İZLEME}" Style="{StaticResource CardTitle}" Margin="2,22,0,10" />
+            <UniformGrid Columns="3" Margin="-4,0,-4,0">
+                <controls:GlassCard Style="{StaticResource Card}" Margin="4"><StackPanel><TextBlock Text="{loc:Tr Sıcaklık}" Style="{StaticResource Small}"/><TextBlock x:Name="StatTemp" Text="-" Style="{StaticResource CardTitle}" Margin="0,6,0,0"/></StackPanel></controls:GlassCard>
+                <controls:GlassCard Style="{StaticResource Card}" Margin="4"><StackPanel><TextBlock Text="{loc:Tr Kullanım}" Style="{StaticResource Small}"/><TextBlock x:Name="StatUsage" Text="-" Style="{StaticResource CardTitle}" Margin="0,6,0,0"/></StackPanel></controls:GlassCard>
+                <controls:GlassCard Style="{StaticResource Card}" Margin="4"><StackPanel><TextBlock Text="{loc:Tr Saat Hızı}" Style="{StaticResource Small}"/><TextBlock x:Name="StatClock" Text="-" Style="{StaticResource CardTitle}" Margin="0,6,0,0"/></StackPanel></controls:GlassCard>
+                <controls:GlassCard Style="{StaticResource Card}" Margin="4"><StackPanel><TextBlock Text="{loc:Tr VRAM}" Style="{StaticResource Small}"/><TextBlock x:Name="StatVram" Text="-" Style="{StaticResource CardTitle}" Margin="0,6,0,0"/></StackPanel></controls:GlassCard>
+                <controls:GlassCard Style="{StaticResource Card}" Margin="4"><StackPanel><TextBlock Text="{loc:Tr Güç}" Style="{StaticResource Small}"/><TextBlock x:Name="StatPower" Text="-" Style="{StaticResource CardTitle}" Margin="0,6,0,0"/></StackPanel></controls:GlassCard>
+                <controls:GlassCard Style="{StaticResource Card}" Margin="4"><StackPanel><TextBlock Text="{loc:Tr Fan}" Style="{StaticResource Small}"/><TextBlock x:Name="StatFan" Text="-" Style="{StaticResource CardTitle}" Margin="0,6,0,0"/></StackPanel></controls:GlassCard>
+            </UniformGrid>
+            <TextBlock x:Name="LiveNote" Style="{StaticResource Caption}" Margin="2,6,0,0" TextWrapping="Wrap" />
+
+            <TextBlock Text="{loc:Tr NVIDIA AYAR REHBERİ}" Style="{StaticResource CardTitle}" Margin="2,22,0,10" />
+            <controls:GlassCard Style="{StaticResource Card}">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="{loc:Tr licaNyFPS NVIDIA ayarları}" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="{loc:Tr 'Rekabetçi oyunlar için düşük gecikme ayarları. Adımları sırayla uygula.'}" Style="{StaticResource Small}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" VerticalAlignment="Top" Click="OnOpenNcpClick">
+                            <TextBlock Text="{loc:Tr Denetim Masasını aç}" />
+                        </Button>
+                    </Grid>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                        <Button x:Name="StepBtn1" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnStepClick" Tag="0"><TextBlock Text="1" /></Button>
+                        <Button x:Name="StepBtn2" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnStepClick" Tag="1"><TextBlock Text="2" /></Button>
+                        <Button x:Name="StepBtn3" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnStepClick" Tag="2"><TextBlock Text="3" /></Button>
+                        <Button x:Name="StepBtn4" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnStepClick" Tag="3"><TextBlock Text="4" /></Button>
+                        <Button x:Name="StepBtn5" Style="{StaticResource SecondaryButton}" Click="OnStepClick" Tag="4"><TextBlock Text="5" /></Button>
+                    </StackPanel>
+
+                    <TextBlock x:Name="StepTitle" Style="{StaticResource Body}" Margin="0,16,0,8" TextWrapping="Wrap" />
+                    <Border CornerRadius="12" Background="#10131A" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" ClipToBounds="True">
+                        <Image x:Name="StepImage" Stretch="Uniform" MaxHeight="520" />
+                    </Border>
+
+                    <Grid Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="StepHint" Style="{StaticResource Caption}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button x:Name="BtnPrev" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnPrevClick"><TextBlock Text="{loc:Tr Önceki}" /></Button>
+                            <Button x:Name="BtnInspector" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="OnInspectorClick" Visibility="Collapsed"><TextBlock Text="{loc:Tr Profile Inspectoru aç}" /></Button>
+                            <Button x:Name="BtnNext" Style="{StaticResource SecondaryButton}" Click="OnNextClick"><TextBlock Text="{loc:Tr Sonraki}" /></Button>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </controls:GlassCard>
+
+            <TextBlock Text="{loc:Tr ARAÇLAR}" Style="{StaticResource CardTitle}" Margin="2,22,0,10" />
+            <UniformGrid Columns="3" Margin="-4,0,-4,0">
+                <controls:GlassCard Style="{StaticResource Card}" Margin="4"><StackPanel><TextBlock Text="MSI Afterburner" Style="{StaticResource CardTitle}"/><TextBlock Text="{loc:Tr FPS/sıcaklık izleme, fan eğrisi ve güç limiti.}" Style="{StaticResource Small}" Margin="0,6,0,10" TextWrapping="Wrap"/><Button Style="{StaticResource SecondaryButton}" Click="OnAfterburnerClick" x:Name="BtnAfterburner"><TextBlock x:Name="TxtAfterburner" Text="{loc:Tr Aç / Kur}" /></Button></StackPanel></controls:GlassCard>
+                <controls:GlassCard Style="{StaticResource Card}" Margin="4"><StackPanel><TextBlock Text="DDU" Style="{StaticResource CardTitle}"/><TextBlock Text="{loc:Tr Ekran kartı sürücüsünü temiz kaldırır.}" Style="{StaticResource Small}" Margin="0,6,0,10" TextWrapping="Wrap"/><Button Style="{StaticResource SecondaryButton}" Click="OnDduClick" x:Name="BtnDdu"><TextBlock x:Name="TxtDdu" Text="{loc:Tr Aç / Kur}" /></Button></StackPanel></controls:GlassCard>
+                <controls:GlassCard Style="{StaticResource Card}" Margin="4"><StackPanel><TextBlock Text="NVCleanstall" Style="{StaticResource CardTitle}"/><TextBlock Text="{loc:Tr NVIDIA sürücüsünü gereksiz bileşensiz temiz kur.}" Style="{StaticResource Small}" Margin="0,6,0,10" TextWrapping="Wrap"/><Button Style="{StaticResource SecondaryButton}" Click="OnNvCleanstallClick" x:Name="BtnNvCleanstall"><TextBlock x:Name="TxtNvCleanstall" Text="{loc:Tr Aç / Kur}" /></Button></StackPanel></controls:GlassCard>
+                <controls:GlassCard Style="{StaticResource Card}" Margin="4"><StackPanel><TextBlock Text="NVIDIA Profile Inspector" Style="{StaticResource CardTitle}"/><TextBlock Text="{loc:Tr Gizli NVIDIA sürücü ayarlarını açar/profil yönetir.}" Style="{StaticResource Small}" Margin="0,6,0,10" TextWrapping="Wrap"/><Button Style="{StaticResource SecondaryButton}" Click="OnInspectorClick" x:Name="BtnInspectorTool"><TextBlock x:Name="TxtInspectorTool" Text="{loc:Tr Aç / Kur}" /></Button></StackPanel></controls:GlassCard>
+                <controls:GlassCard Style="{StaticResource Card}" Margin="4"><StackPanel><TextBlock Text="FurMark" Style="{StaticResource CardTitle}"/><TextBlock Text="{loc:Tr GPU stres testi. Sıcaklık/kararlılık ölçer.}" Style="{StaticResource Small}" Margin="0,6,0,10" TextWrapping="Wrap"/><Button Style="{StaticResource SecondaryButton}" Click="OnFurmarkClick" x:Name="BtnFurmark"><TextBlock x:Name="TxtFurmark" Text="{loc:Tr Aç / Kur}" /></Button></StackPanel></controls:GlassCard>
+                <controls:GlassCard Style="{StaticResource Card}" Margin="4"><StackPanel><TextBlock Text="OCCT" Style="{StaticResource CardTitle}"/><TextBlock Text="{loc:Tr CPU/GPU/RAM/PSU kararlılık testi.}" Style="{StaticResource Small}" Margin="0,6,0,10" TextWrapping="Wrap"/><Button Style="{StaticResource SecondaryButton}" Click="OnOcctClick" x:Name="BtnOcct"><TextBlock x:Name="TxtOcct" Text="{loc:Tr Aç / Kur}" /></Button></StackPanel></controls:GlassCard>
+            </UniformGrid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
