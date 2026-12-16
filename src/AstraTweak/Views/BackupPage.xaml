@@ -24,6 +24,22 @@
 
             <controls:GlassCard Style="{StaticResource Card}" Margin="0,16,0,0">
                 <StackPanel>
+                    <TextBlock Text="{loc:Tr Profil Dışa / İçe Aktar}" Style="{StaticResource CardTitle}" />
+                    <TextBlock Text="{loc:Tr 'Seçili tweak’leri ve profili JSON dosyası olarak kaydet veya başka bir bilgisayardan yükle.'}" Style="{StaticResource Small}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                    <WrapPanel Margin="0,14,0,0">
+                        <Button Style="{StaticResource SecondaryButton}" Click="OnExportProfileClick" Margin="0,0,8,8">
+                            <TextBlock Text="{loc:Tr Profili dışa aktar}" />
+                        </Button>
+                        <Button Style="{StaticResource SecondaryButton}" Click="OnImportProfileClick" Margin="0,0,8,8">
+                            <TextBlock Text="{loc:Tr Profil içe aktar}" />
+                        </Button>
+                    </WrapPanel>
+                    <TextBlock x:Name="ProfileStatus" Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </controls:GlassCard>
+
+            <controls:GlassCard Style="{StaticResource Card}" Margin="0,16,0,0">
+                <StackPanel>
                     <TextBlock Text="{loc:Tr Not}" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="{loc:Tr 'Geri yükleme noktası oluşturmak için yönetici izni ve Windows Sistem Koruması açık olmalıdır. Uygulama boş log tutmaz.'}" Style="{StaticResource Small}" Margin="0,8,0,0" TextWrapping="Wrap" />
                 </StackPanel>

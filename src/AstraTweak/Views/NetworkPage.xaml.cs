@@ -14,6 +14,7 @@ public partial class NetworkPage : UserControl
 {
     private readonly MainWindow _shell;
     private bool _busy;
+    private System.Threading.CancellationTokenSource? _pingCts;
 
     public NetworkPage(MainWindow shell)
     {
@@ -27,28 +28,35 @@ public partial class NetworkPage : UserControl
 
     private void LoadAdapterInfo()
     {
+        AdapterName.Text = "…";
+        AdapterInfo.Text = "";
+        _ = LoadAdapterInfoAsync();
+    }
+
+    private async Task LoadAdapterInfoAsync()
+    {
         try
         {
-            var nic = NetworkInterface.GetAllNetworkInterfaces()
-                .FirstOrDefault(n => n.OperationalStatus == OperationalStatus.Up
-                                     && n.NetworkInterfaceType != NetworkInterfaceType.Loopback
-                                     && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel);
-            if (nic is null)
+            var data = await Task.Run(() =>
             {
-                AdapterName.Text = Loc.T("Aktif adaptör bulunamadı");
-                AdapterInfo.Text = "";
-                return;
-            }
-
-            var props = nic.GetIPProperties();
-            var gw = props.GatewayAddresses.Select(g => g.Address?.ToString()).FirstOrDefault(a => !string.IsNullOrWhiteSpace(a) && a != "0.0.0.0");
-            var ip = props.UnicastAddresses.FirstOrDefault(a => a.Address.AddressFamily == AddressFamily.InterNetwork)?.Address.ToString();
-            var dns = props.DnsAddresses.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork)?.ToString();
-            AdapterName.Text = nic.Name + " · " + nic.Description;
-            AdapterInfo.Text = $"{nic.NetworkInterfaceType} · {nic.Speed / 1_000_000} Mbps" +
-                               (ip is null ? "" : $"\nIP: {ip}") +
-                               (gw is null ? "" : $"\n{Loc.T("Ağ geçidi")}: {gw}") +
-                               (dns is null ? "" : $"\nDNS: {dns}");
+                var nic = NetworkInterface.GetAllNetworkInterfaces()
+                    .FirstOrDefault(n => n.OperationalStatus == OperationalStatus.Up
+                                         && n.NetworkInterfaceType != NetworkInterfaceType.Loopback
+                                         && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel);
+                if (nic is null) return (name: Loc.T("Aktif adaptör bulunamadı"), info: "");
+                var props = nic.GetIPProperties();
+                var gw = props.GatewayAddresses.Select(g => g.Address?.ToString()).FirstOrDefault(a => !string.IsNullOrWhiteSpace(a) && a != "0.0.0.0");
+                var ip = props.UnicastAddresses.FirstOrDefault(a => a.Address.AddressFamily == AddressFamily.InterNetwork)?.Address.ToString();
+                var dns = props.DnsAddresses.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork)?.ToString();
+                var name = nic.Name + " · " + nic.Description;
+                var info = $"{nic.NetworkInterfaceType} · {nic.Speed / 1_000_000} Mbps" +
+                           (ip is null ? "" : $"\nIP: {ip}") +
+                           (gw is null ? "" : $"\n{Loc.T("Ağ geçidi")}: {gw}") +
+                           (dns is null ? "" : $"\nDNS: {dns}");
+                return (name, info);
+            });
+            AdapterName.Text = data.name;
+            AdapterInfo.Text = data.info;
         }
         catch
         {
@@ -59,13 +67,16 @@ public partial class NetworkPage : UserControl
 
     private async void OnPingClick(object sender, RoutedEventArgs e)
     {
-        if (_busy) return;
+        if (_busy) { _pingCts?.Cancel(); return; }
         _busy = true;
-        PingBtn.IsEnabled = false;
+        _pingCts = new System.Threading.CancellationTokenSource();
+        var ct = _pingCts.Token;
+        PingBtn.IsEnabled = true;
+        PingBtn.Content = Loc.T("İptal");
         PingStatus.Text = Loc.T("Test çalışıyor...");
         QualityText.Text = "";
         ResultsHost.Children.Clear();
-        DnsValue.Text = "…";
+        DnsValue.Text = "-";
 
         try
         {
@@ -95,10 +106,12 @@ public partial class NetworkPage : UserControl
                 using var ping = new Ping();
                 foreach (var (label, host) in targets)
                 {
+                    ct.ThrowIfCancellationRequested();
                     var samples = new List<long>();
                     var sent = 0; var lost = 0;
                     for (var i = 0; i < 4; i++)
                     {
+                        ct.ThrowIfCancellationRequested();
                         sent++; totalSent++;
                         try
                         {
@@ -106,7 +119,8 @@ public partial class NetworkPage : UserControl
                             if (reply.Status == IPStatus.Success) { samples.Add(reply.RoundtripTime); allSamples.Add(reply.RoundtripTime); }
                             else { lost++; totalLost++; }
                         }
-                        catch { lost++; totalLost++; }
+                        catch (OperationCanceledException) { throw; }
+                    catch { lost++; totalLost++; }
                     }
                     var avg = samples.Count > 0 ? (long)samples.Average() : -1;
                     var min = samples.Count > 0 ? samples.Min() : -1;
@@ -136,9 +150,9 @@ public partial class NetworkPage : UserControl
                 ResultsHost.Children.Add(new TextBlock
                 {
                     Text = text,
-                    Style = (Style)FindResource("Small"),
+                    Style = TryFindResource("Small") as Style,
                     Margin = new Thickness(0, 0, 0, 4),
-                    Foreground = (Brush)FindResource(row.okCount == 0 ? "RedDot" : (row.avg <= 60 ? "TextPrimary" : "TextSecondary"))
+                    Foreground = (Brush)(TryFindResource(row.okCount == 0 ? "RedDot" : (row.avg <= 60 ? "TextPrimary" : "TextSecondary")) ?? Foreground)
                 });
             }
 
@@ -168,12 +182,23 @@ public partial class NetworkPage : UserControl
             else if (lossAll > 1 || avgAll > 80 || jitter > 25) { quality = Loc.T("Orta"); brush = "AmberDot"; }
             else { quality = Loc.T("İyi"); brush = "GreenDot"; }
             QualityText.Text = quality;
-            QualityText.Foreground = (Brush)FindResource(brush);
+            QualityText.Foreground = (Brush)(TryFindResource(brush) ?? Foreground);
+        }
+        catch (OperationCanceledException)
+        {
+            PingStatus.Text = Loc.T("Test iptal edildi.");
+        }
+        catch (Exception ex)
+        {
+            PingStatus.Text = ex.Message;
         }
         finally
         {
             _busy = false;
+            _pingCts?.Dispose();
+            _pingCts = null;
             PingBtn.IsEnabled = true;
+            PingBtn.Content = Loc.T("Testi Başlat");
         }
     }
 
@@ -351,4 +376,41 @@ public partial class NetworkPage : UserControl
         }
         catch { }
     }
+
+    private async void OnDnsCloudflareClick(object sender, RoutedEventArgs e) => await SetDnsPreset("1.1.1.1", "1.0.0.1", "Cloudflare DNS");
+    private async void OnDnsGoogleClick(object sender, RoutedEventArgs e) => await SetDnsPreset("8.8.8.8", "8.8.4.4", "Google DNS");
+    private async void OnDnsAutoClick(object sender, RoutedEventArgs e) => await SetDnsPreset(null, null, Loc.T("Otomatik DNS"));
+
+    private async Task SetDnsPreset(string? primary, string? secondary, string label)
+    {
+        try
+        {
+            var iface = GetActiveInterfaceName();
+            if (iface == null) { _shell.ShowToast(Loc.T("Aktif ağ adaptörü bulunamadı.")); return; }
+            await Task.Run(() =>
+            {
+                if (primary == null)
+                {
+                    RunNet("netsh", $"interface ip set dns name=\"{iface}\" source=dhcp");
+                }
+                else
+                {
+                    RunNet("netsh", $"interface ip set dns name=\"{iface}\" static {primary}");
+                    if (!string.IsNullOrEmpty(secondary))
+                        RunNet("netsh", $"interface ip add dns name=\"{iface}\" {secondary} index=2");
+                }
+                RunNet("ipconfig", "/flushdns");
+            });
+            _shell.ShowToast(Loc.F("{0} uygulandı: {1}", label, iface));
+        }
+        catch (Exception ex) { _shell.ShowToast(ex.Message); }
+    }
+
+    private static string? GetActiveInterfaceName()
+    {
+        return NetworkInterface.GetAllNetworkInterfaces()
+            .FirstOrDefault(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
+            ?.Name;
+    }
+
 }

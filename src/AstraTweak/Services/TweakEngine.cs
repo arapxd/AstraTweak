@@ -6,11 +6,18 @@ using Microsoft.Win32;
 
 namespace AstraTweak.Services;
 
-public readonly record struct TweakResult(bool Ok, string Message);
+public enum TweakStatus { Ok, Skipped, Failed }
+
+public readonly record struct TweakResult(bool Ok, string Message, TweakStatus Status)
+{
+    public TweakResult(bool ok, string message) : this(ok, message, ok ? TweakStatus.Ok : TweakStatus.Failed) { }
+    public bool Skipped => Status == TweakStatus.Skipped;
+}
 
 /// <summary>Applies/reverts named tweaks. Each action is best-effort and reports errors instead of throwing.</summary>
 public static class TweakEngine
 {
+    public static bool IsWindows11 => Environment.OSVersion.Version.Build >= 22000;
     private static readonly object TimerLock = new();
     private static IntPtr _timerHandle;
     private static bool _timerActive;
@@ -19,6 +26,11 @@ public static class TweakEngine
     {
         try
         {
+            // OS guards: avoid applying Windows 11-only tweaks on Windows 10.
+            var win11 = IsWindows11;
+            if (!win11 && id is "classic-context-menu" or "disable-widgets" or "disable-chat" or "copilot-disable"
+                or "recall-off" or "start-recommendations" or "win11-windowed-games")
+                return new TweakResult(true, "Bu ayar bu Windows sürümünde desteklenmiyor, atlandı.", TweakStatus.Skipped);
             return id switch
             {
                 // ---- Game / existing ----
@@ -53,6 +65,14 @@ public static class TweakEngine
                     RegDword(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects", "VisualFXSetting", enable ? 2 : 0),
                     RegString(@"HKCU\Control Panel\Desktop\WindowMetrics", "MinAnimate", enable ? "0" : "1"),
                     RegDword(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAnimations", enable ? 0 : 1)),
+                "menu-delay" => RegString(@"HKCU\Control Panel\Desktop", "MenuShowDelay", enable ? "0" : "400"),
+                "startup-delay" => enable
+                    ? Chain(
+                        RegDword(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", 0),
+                        RegDword(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "WaitForIdleState", 0))
+                    : Chain(
+                        RegDeleteValue(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec"),
+                        RegDeleteValue(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "WaitForIdleState")),
                 "sysmain" => Chain(
                     ServiceStart("SysMain", enable ? "Disabled" : "Automatic"),
                     ServiceStart("WSearch", enable ? "Disabled" : "DelayedAuto")),
@@ -129,6 +149,53 @@ public static class TweakEngine
                 "disable-tdr" => Run("reg", "add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers\" /v TdrLevel /t REG_DWORD /d " + (enable ? "0" : "2") + " /f"),
                 "msi-mode-gpu" => SetGpuMsiMode(enable),
 
+                // ---- Win11 + privacy + power additions ----
+                "recall-off" => Chain(
+                    RegDword(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis", enable ? 1 : 0),
+                    RegDword(@"HKCU\Software\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis", enable ? 1 : 0)),
+                "start-recommendations" => Chain(
+                    RegDword(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Start_IrisRecommendations", enable ? 0 : 1),
+                    RegDword(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Start_AccountNotifications", enable ? 0 : 1)),
+                "win11-windowed-games" => Chain(
+                    RegDword(@"HKLM\SOFTWARE\Microsoft\DirectX", "SwapEffectUpgradeEnable", enable ? 1 : 0),
+                    RegDword(@"HKLM\SOFTWARE\Microsoft\DirectX", "FlipQueueSize", enable ? 1 : 0)),
+                "input-personalization-off" => Chain(
+                    RegDword(@"HKCU\Software\Microsoft\InputPersonalization", "RestrictImplicitTextCollection", enable ? 1 : 0),
+                    RegDword(@"HKCU\Software\Microsoft\InputPersonalization", "RestrictImplicitInkCollection", enable ? 1 : 0),
+                    RegDword(@"HKCU\Software\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod", enable ? 0 : 5),
+                    RegDword(@"HKCU\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy", "HasAccepted", enable ? 0 : 1),
+                    RegDword(@"HKCU\Software\Microsoft\Personalization\Settings", "AcceptedPrivacyPolicy", enable ? 0 : 1),
+                    RegDword(@"HKLM\SOFTWARE\Policies\Microsoft\InputPersonalization", "AllowInputPersonalization", enable ? 0 : 1)),
+                "wifi-power" => Run("powercfg", enable
+                    ? "/setacvalueindex scheme_current 19cbb8fa-5279-450e-9fac-8a3d5fedd0c1 12bbebe6-58d6-4636-95bb-3217ef867c1a 0"
+                    : "/setacvalueindex scheme_current 19cbb8fa-5279-450e-9fac-8a3d5fedd0c1 12bbebe6-58d6-4636-95bb-3217ef867c1a 3",
+                    also: "/setactive scheme_current"),
+                "ahci-lpm" => Run("powercfg", enable
+                    ? "/setacvalueindex scheme_current 0012ee47-9041-4b5d-9b77-535fba8b1442 dab60367-53fe-4fbc-825e-521d069d2456 0"
+                    : "/setacvalueindex scheme_current 0012ee47-9041-4b5d-9b77-535fba8b1442 dab60367-53fe-4fbc-825e-521d069d2456 2",
+                    also: "/setactive scheme_current"),
+                "pcie-power" => Run("powercfg", enable
+                    ? "/setacvalueindex scheme_current 501a4d13-42af-4429-9fd1-a8218c268e20 ee12f906-d277-404b-b6da-e5fa1a576df5 0"
+                    : "/setacvalueindex scheme_current 501a4d13-42af-4429-9fd1-a8218c268e20 ee12f906-d277-404b-b6da-e5fa1a576df5 2",
+                    also: "/setactive scheme_current"),
+                "no-sleep" => Chain(
+                    Run("powercfg", enable ? "/change monitor-timeout-ac 0" : "/change monitor-timeout-ac 10"),
+                    Run("powercfg", enable ? "/change standby-timeout-ac 0" : "/change standby-timeout-ac 30")),
+                "disk-write-cache" => DiskWriteCache(enable),
+                // ---- Added safe tweaks ----
+                "disable-last-access" => Run("fsutil", enable ? "behavior set disablelastaccess 1" : "behavior set disablelastaccess 2"),
+                "prefetch-off" => Chain(
+                    RegDword(@"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters", "EnablePrefetcher", enable ? 0 : 3),
+                    RegDword(@"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters", "EnableSuperfetch", enable ? 0 : 3)),
+                "power-throttling-off" => RegDword(@"HKLM\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", enable ? 1 : 0),
+                "autoplay-off" => RegDword(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers", "DisableAutoplay", enable ? 1 : 0),
+                "advertising-id" => RegDword(@"HKCU\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", enable ? 0 : 1),
+                "app-launch-tracking" => RegDword(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Start_TrackProgs", enable ? 0 : 1),
+                "recent-docs" => RegDword(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Start_TrackDocs", enable ? 0 : 1),
+                "remote-assistance" => RegDword(@"HKLM\SYSTEM\CurrentControlSet\Control\Remote Assistance", "fAllowToGetHelp", enable ? 0 : 1),
+                "edge-startup-boost" => Chain(
+                    RegDword(@"HKLM\SOFTWARE\Policies\Microsoft\Edge", "StartupBoostEnabled", enable ? 0 : 1),
+                    RegDword(@"HKLM\SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled", enable ? 0 : 1)),
                 // ---- Extra safe UI/Privacy tweaks (from screenshots) ----
                 "disable-shortcut-suffix" => RegDword(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer", "link", enable ? 0 : 1),
                 "disable-lock-screen" => RegDword(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\Personalization", "NoLockScreen", enable ? 1 : 0),
@@ -184,6 +251,187 @@ public static class TweakEngine
         }
     }
 
+    // ---------------------------------------------------------------- repair/reset helpers (used by Fix page)
+
+    /// <summary>Restores Windows defaults for tweaks whose original values are not stored in registry (CPU priority, timer, FSE, mouse, etc.).</summary>
+    public static TweakResult ResetSystemDefaults()
+    {
+        try
+        {
+            var r1 = Apply("fullscreen-opt", false);
+            var r2 = Apply("gpu-sched", false);
+            var r3 = Apply("core-park", false);
+            Apply("nvidia-preference", false);
+            Apply("usb-power", false);
+            Apply("mouse-accel", false);
+            Apply("sticky-keys", false);
+            Run("bcdedit", "/deletevalue useplatformclock");
+            // delete overridden CPU priority so Windows default (balanced) applies
+            try
+            {
+                using var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\PriorityControl", writable: true);
+                k?.DeleteValue("Win32PrioritySeparation", false);
+            }
+            catch { }
+            return Ok(r1.Ok && r2.Ok && r3.Ok ? "Sistem varsayılanları geri yüklendi." : "Bazı varsayılanlar geri yüklenemedi.");
+        }
+        catch (Exception ex) { return Fail(ex.Message); }
+    }
+
+    public static TweakResult ResetPowerDefaults()
+    {
+        try
+        {
+            var a = Run("powercfg", "/setactive scheme_balanced");
+            Apply("hibernate-off", false);
+            Apply("usb-power", false);
+            Apply("core-park", false);
+            Apply("nvidia-preference", false);
+            return Ok(a.Ok ? "Dengeli güç planı etkinleştirildi; hazırda bekletme geri açıldı." : "Güç planı değiştirilemedi.");
+        }
+        catch (Exception ex) { return Fail(ex.Message); }
+    }
+
+    public static TweakResult ResetGpuDefaults()
+    {
+        try
+        {
+            Apply("gpu-sched", false);
+            Apply("fullscreen-opt", false);
+            Apply("disable-mpo", false);
+            Apply("disable-tdr", false);
+            Apply("msi-mode-gpu", false);
+            return Ok("GPU/ekran ayarları varsayılana döndürüldü. Yeniden başlatma gerekebilir.");
+        }
+        catch (Exception ex) { return Fail(ex.Message); }
+    }
+
+    public static TweakResult ResetInputDefaults()
+    {
+        try
+        {
+            Apply("mouse-accel", false);
+            Apply("sticky-keys", false);
+            Apply("usb-power", false);
+            return Ok("Fare ivmesi, yapışkan tuşlar ve USB güç ayarı varsayılana döndürüldü.");
+        }
+        catch (Exception ex) { return Fail(ex.Message); }
+    }
+
+    public static TweakResult ResetNetworkTweaks()
+    {
+        try
+        {
+            Apply("net-throttle", false);
+            Apply("nagle", false);
+            Apply("qos", false);
+            Apply("adapter-power", false);
+            Run("netsh", "int tcp set global autotuninglevel=normal");
+            Run("netsh", "int tcp set global ecncapability=default");
+            Run("netsh", "int tcp set global rss=enabled");
+            Run("ipconfig", "/flushdns");
+            return Ok("Ağ tweak'leri varsayılana döndürüldü ve DNS önbelleği temizlendi.");
+        }
+        catch (Exception ex) { return Fail(ex.Message); }
+    }
+
+    public static TweakResult ResetSecurityDefaults()
+    {
+        try
+        {
+            Apply("disable-defender-rt", false);
+            Apply("disable-uac", false);
+            Apply("disable-memory-integrity", false);
+            Apply("disable-core-isolation", false);
+            Apply("disable-mitigations", false);
+            Apply("disable-smart-screen", false);
+            Apply("disable-error-reporting", false);
+            return Ok("Güvenlik ayarları (Defender, UAC, VBS/HVCI, SmartScreen) geri açıldı. Yeniden başlatma gerekebilir.");
+        }
+        catch (Exception ex) { return Fail(ex.Message); }
+    }
+
+    private static TweakResult DiskWriteCache(bool enable)
+    {
+        try
+        {
+            var script = enable
+                ? "Get-Disk | Where-Object { $_.BusType -ne 'File Backed Virtual' } | ForEach-Object { try { Set-Disk -Number $_.Number -IsWriteCacheEnabled $true -ErrorAction Stop } catch {} }"
+                : "Get-Disk | Where-Object { $_.BusType -ne 'File Backed Virtual' } | ForEach-Object { try { Set-Disk -Number $_.Number -IsWriteCacheEnabled $false -ErrorAction Stop } catch {} }";
+            var psi = new ProcessStartInfo("powershell", "-NoProfile -ExecutionPolicy Bypass -Command \"" + script + "\"")
+            {
+                UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true
+            };
+            using var p = Process.Start(psi);
+            if (p == null) return Fail("PowerShell başlatılamadı.");
+            var err = p.StandardError.ReadToEnd();
+            p.WaitForExit(20000);
+            return p.ExitCode == 0
+                ? Ok(enable ? "Disk yazma önbelleği açıldı." : "Disk yazma önbelleği kapatıldı.")
+                : Fail(string.IsNullOrWhiteSpace(err) ? "Disk yazma önbelleği değiştirilemedi (donanıma bağlı)." : err.Trim());
+        }
+        catch (Exception ex) { return Fail(ex.Message); }
+    }
+
+    /// <summary>Best-effort read of whether a registry tweak is currently applied. Returns "unknown" for command-based or OS-guarded ids.</summary>
+    public static string Probe(string id)
+    {
+        try
+        {
+            var win11 = IsWindows11;
+            if (!win11 && id is "classic-context-menu" or "disable-widgets" or "disable-chat" or "copilot-disable"
+                or "recall-off" or "start-recommendations" or "win11-windowed-games")
+                return "unknown";
+
+            (string path, string name, int on)[]? checks = id switch
+            {
+                "game-mode" => [(@"HKCU\Software\Microsoft\GameBar", "AutoGameModeEnabled", 1)],
+                "gpu-sched" => [(@"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", 2)],
+                "fullscreen-opt" => [(@"HKCU\System\GameConfigStore", "GameDVR_FSEBehaviorMode", 2)],
+                "visual-fx" => [(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects", "VisualFXSetting", 2)],
+                "menu-delay" => [(@"HKCU\Control Panel\Desktop", "MenuShowDelay", 0)],
+                "transparency" => [],
+                "disable-transparency" => [(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 0)],
+                "usb-power" => [],
+                "mouse-accel" => [(@"HKCU\Control Panel\Mouse", "MouseSpeed", 0)],
+                "net-throttle" => [(@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile", "SystemResponsiveness", 0)],
+                "qos" => [(@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games", "Priority", 6)],
+                "telemetry" => [(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry", 0)],
+                "background-apps" => [(@"HKCU\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 1)],
+                "location" => [(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors", "DisableLocation", 1)],
+                "show-file-ext" => [(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "HideFileExt", 0)],
+                "consumer-features" => [(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableWindowsConsumerFeatures", 1)],
+                "classic-context-menu" => [],
+                "fast-startup-off" => [(@"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", 0)],
+                "hibernate-off" => [],
+                "recall-off" => [(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis", 1)],
+                "start-recommendations" => [(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Start_IrisRecommendations", 0)],
+                "win11-windowed-games" => [(@"HKLM\SOFTWARE\Microsoft\DirectX", "SwapEffectUpgradeEnable", 1)],
+                "input-personalization-off" => [(@"HKCU\Software\Microsoft\InputPersonalization", "RestrictImplicitTextCollection", 1)],
+                "advertising-id" => [(@"HKCU\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", 0)],
+                "autoplay-off" => [(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers", "DisableAutoplay", 1)],
+                "remote-assistance" => [(@"HKLM\SYSTEM\CurrentControlSet\Control\Remote Assistance", "fAllowToGetHelp", 0)],
+                "edge-startup-boost" => [(@"HKLM\SOFTWARE\Policies\Microsoft\Edge", "StartupBoostEnabled", 0)],
+                "disable-widgets" => [(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarDa", 0)],
+                "disable-chat" => [(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarMn", 0)],
+                "copilot-disable" => [(@"HKCU\Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1)],
+                _ => null
+            };
+            if (checks == null) return "unknown";
+            if (checks.Length == 0) return "unknown";
+            foreach (var (path, name, on) in checks)
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(path) ?? Registry.LocalMachine.OpenSubKey(path);
+                if (key == null) return "not";
+                var v = key.GetValue(name);
+                int val = v switch { int i => i, string s when int.TryParse(s, out var n) => n, _ => int.MinValue };
+                if (val != on) return "not";
+            }
+            return "applied";
+        }
+        catch { return "unknown"; }
+    }
+
     // ---------------------------------------------------------------- primitives
 
     
@@ -219,6 +467,18 @@ public static class TweakEngine
         return Ok();
     }
 
+
+    private static TweakResult RegDeleteValue(string fullPath, string name)
+    {
+        try
+        {
+            var (hive, path) = Split(fullPath);
+            using var key = hive.OpenSubKey(path, writable: true);
+            key?.DeleteValue(name, false);
+            return Ok();
+        }
+        catch (Exception ex) { return Fail(ex.Message); }
+    }
     private static TweakResult RegString(string fullPath, string name, string value)
     {
         var (hive, path) = Split(fullPath);
@@ -523,7 +783,7 @@ public static class TweakEngine
         return missing;
     }
 
-    public static TweakResult ApplyLicanyGamePack()
+    public static TweakResult ApplyLicanyGamePack(string? profile = null)
     {
         try
         {
@@ -638,7 +898,9 @@ public static class TweakEngine
             }
 
             // Dynamic parts (same as licany Get-GamePackEntries): shell/visualfx + IRQ/MSI
-            var extra = ApplyLicanyShellAndIrq();
+            // Win11 shell tweaks only on Windows 11 and only when the selected profile allows it.
+            var win11Plan = IsWindows11 && (profile is null || profile == "auto" || profile == "win11");
+            var extra = ApplyLicanyShellAndIrq(win11Plan);
             ok += extra.ok; fail += extra.fail; if (extra.lastErr != null) lastErr = extra.lastErr;
 
             return new TweakResult(fail == 0, fail == 0
@@ -650,7 +912,7 @@ public static class TweakEngine
 
 
 
-    private static (int ok,int fail,string? lastErr) ApplyLicanyShellAndIrq()
+    private static (int ok,int fail,string? lastErr) ApplyLicanyShellAndIrq(bool win11Plan)
     {
         int ok = 0, fail = 0; string? lastErr = null;
         void SetReg(RegistryHive hive, string sub, string name, object value, RegistryValueKind kind)
@@ -690,8 +952,7 @@ public static class TweakEngine
 
             try
             {
-                var build = Environment.OSVersion.Version.Build;
-                if (build >= 22000)
+                if (win11Plan)
                 {
                     SetReg(RegistryHive.CurrentUser, @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32", "", "", RegistryValueKind.String);
                 }

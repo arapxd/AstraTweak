@@ -38,7 +38,7 @@ public partial class AboutPage : UserControl
             var v = info.Split('+', ' ')[0];
             if (!string.IsNullOrWhiteSpace(v)) return v;
         }
-        var fv = FileVersionInfo.GetVersionInfo(Environment.ProcessPath ?? asm.Location);
+        var fv = FileVersionInfo.GetVersionInfo(Environment.ProcessPath ?? System.IO.Path.Combine(AppContext.BaseDirectory, "AstraTweak.exe"));
         return fv.ProductVersion?.Split('+', ' ')[0] ?? asm.GetName().Version?.ToString(3) ?? "1.0.0";
     }
 
@@ -86,6 +86,29 @@ public partial class AboutPage : UserControl
         {
             _shell.ShowToast(ex.Message);
         }
+    }
+
+    private void OnOpenLogClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (!System.IO.File.Exists(AppLog.FilePath)) { _shell.ShowToast(Loc.T("Henüz log yok.")); return; }
+            System.Diagnostics.Process.Start(new ProcessStartInfo("notepad.exe", $"\"{AppLog.FilePath}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex) { _shell.ShowToast(ex.Message, error: true); }
+    }
+
+    private void OnCopyLogClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (!System.IO.File.Exists(AppLog.FilePath)) { _shell.ShowToast(Loc.T("Henüz log yok.")); return; }
+            var lines = System.IO.File.ReadAllLines(AppLog.FilePath);
+            var tail = lines.Skip(Math.Max(0, lines.Length - 200));
+            Clipboard.SetText(string.Join(Environment.NewLine, tail));
+            _shell.ShowToast(Loc.T("Log kopyalandı."));
+        }
+        catch (Exception ex) { _shell.ShowToast(ex.Message, error: true); }
     }
 
     private static bool IsAdmin()

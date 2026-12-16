@@ -2,10 +2,16 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:controls="clr-namespace:AstraTweak.Controls">
 
+    <!-- Density tokens (swapped by compact mode) -->
+    <Thickness x:Key="CardPadding">22</Thickness>
+    <Thickness x:Key="CardTightPadding">16</Thickness>
+
     <!-- ============ Accent palette (theme independent) ============ -->
     <SolidColorBrush x:Key="Accent" Color="#FFE5342A" />
     <SolidColorBrush x:Key="AccentText" Color="#FFFF7F70" />
     <SolidColorBrush x:Key="GreenDot" Color="#FF34D399" />
+    <SolidColorBrush x:Key="AmberDot" Color="#FFF5B84E" />
+    <SolidColorBrush x:Key="RedDot" Color="#FFFF5F4F" />
     <SolidColorBrush x:Key="RiskLowFg" Color="#FF45D6A2" />
     <SolidColorBrush x:Key="RiskLowBg" Color="#2234D399" />
     <SolidColorBrush x:Key="RiskMedFg" Color="#FFF5B84E" />
@@ -81,7 +87,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="16" />
-        <Setter Property="Padding" Value="22" />
+        <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
@@ -90,12 +96,6 @@
                 <ControlTemplate TargetType="{x:Type controls:GlassCard}">
                     <Grid>
                         <!-- depth lives behind the surface so text keeps its ClearType -->
-                        <Border CornerRadius="{TemplateBinding CornerRadius}" Background="#FF000000" Opacity="0.28" Margin="0,6,0,0">
-                            <Border.Effect>
-                                <DropShadowEffect Color="#FF000000" BlurRadius="18" ShadowDepth="6"
-                                                  Direction="270" Opacity="0.40" />
-                            </Border.Effect>
-                        </Border>
                         <Border x:Name="surface" CornerRadius="{TemplateBinding CornerRadius}" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                                 Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
@@ -109,7 +109,7 @@
     </Style>
     <Style x:Key="CardTight" TargetType="{x:Type controls:GlassCard}" BasedOn="{StaticResource Card}">
         <Setter Property="CornerRadius" Value="14" />
-        <Setter Property="Padding" Value="16" />
+        <Setter Property="Padding" Value="{DynamicResource CardTightPadding}" />
     </Style>
     <Style x:Key="IconTile" TargetType="Border">
         <Setter Property="Width" Value="38" />
@@ -154,7 +154,18 @@
     </Style>
 
     <!-- ============ Buttons ============ -->
+    <Style x:Key="AppFocusVisual">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Border Margin="-3" BorderBrush="{StaticResource Accent}" BorderThickness="2" CornerRadius="9" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="PrimaryButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource AppFocusVisual}" />
         <Setter Property="Foreground" Value="White" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -166,9 +177,6 @@
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="bd" CornerRadius="10" Background="{StaticResource AccentButton}"
                             Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
-                        <Border.Effect>
-                            <DropShadowEffect Color="#FF4A26" BlurRadius="24" ShadowDepth="4" Opacity="0.3" />
-                        </Border.Effect>
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                           TextElement.Foreground="{TemplateBinding Foreground}" />
                     </Border>
@@ -189,6 +197,7 @@
     </Style>
 
     <Style x:Key="SecondaryButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource AppFocusVisual}" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -314,16 +323,34 @@
                     <Grid Width="42" Height="24" Background="Transparent">
                         <Border x:Name="track" CornerRadius="12" Background="{DynamicResource ToggleOff}" />
                         <Border x:Name="fill" CornerRadius="12" Background="{StaticResource AccentButton}" Opacity="0" />
-                        <Ellipse x:Name="knob" Width="18" Height="18" Fill="White" HorizontalAlignment="Left" Margin="3,0,0,0" />
+                        <Ellipse x:Name="knob" Width="18" Height="18" Fill="White" HorizontalAlignment="Left" Margin="3,0,0,0">
+                            <Ellipse.RenderTransform>
+                                <TranslateTransform x:Name="knobShift" X="0" />
+                            </Ellipse.RenderTransform>
+                        </Ellipse>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="fill" Property="Opacity" Value="1" />
-                            <Setter TargetName="knob" Property="RenderTransform">
-                                <Setter.Value>
-                                    <TranslateTransform X="18" />
-                                </Setter.Value>
-                            </Setter>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="knobShift" Storyboard.TargetProperty="X" To="18" Duration="0:0:0.14">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="fill" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.14" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="knobShift" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.14">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="fill" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.14" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45" />
@@ -345,25 +372,40 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="bd" CornerRadius="8" Background="Transparent"
-                            BorderBrush="Transparent" BorderThickness="1" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                          TextElement.Foreground="{TemplateBinding Foreground}" />
-                    </Border>
+                    <Grid>
+                        <Border x:Name="hov" CornerRadius="8" Background="{DynamicResource BgHover}" Opacity="0" IsHitTestVisible="False" />
+                        <Border x:Name="bd" CornerRadius="8" Background="Transparent"
+                                BorderBrush="Transparent" BorderThickness="1" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="bd" Property="Background" Value="{DynamicResource NavActiveBg}" />
                             <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
                         </Trigger>
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="IsMouseOver" Value="True" />
-                                <Condition Property="IsChecked" Value="False" />
-                            </MultiTrigger.Conditions>
-                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource BgHover}" />
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="hov" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="hov" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-                        </MultiTrigger>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Opacity" Value="0.75" />
+                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -383,6 +425,8 @@
                     <Grid Background="Transparent" Height="42">
                         <Border x:Name="bar" Width="3" Height="20" CornerRadius="2" HorizontalAlignment="Left"
                                 Background="{StaticResource Accent}" Visibility="Collapsed" />
+                        <Border x:Name="hov" Margin="12,2" CornerRadius="10" Background="{DynamicResource BgHover}"
+                                Opacity="0" IsHitTestVisible="False" />
                         <Border x:Name="bd" Margin="12,2" CornerRadius="10" Background="Transparent" Padding="12,0">
                             <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
                         </Border>
@@ -393,14 +437,26 @@
                             <Setter TargetName="bd" Property="Background" Value="{DynamicResource NavActiveBg}" />
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
                         </Trigger>
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="IsMouseOver" Value="True" />
-                                <Condition Property="IsChecked" Value="False" />
-                            </MultiTrigger.Conditions>
-                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource BgHover}" />
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="hov" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="hov" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-                        </MultiTrigger>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Opacity" Value="0.75" />
+                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -514,21 +570,24 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="bd" CornerRadius="9" Background="Transparent" Padding="9,8">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Grid Width="14" Height="14" VerticalAlignment="Center">
-                                <Ellipse x:Name="ring" Width="14" Height="14" Stroke="{DynamicResource BorderStrong}"
-                                         StrokeThickness="1.5" />
-                                <Ellipse x:Name="dot" Width="6" Height="6" Fill="{StaticResource Accent}" Visibility="Collapsed" />
+                    <Grid>
+                        <Border x:Name="hov" CornerRadius="9" Background="{DynamicResource BgHover}" Opacity="0" IsHitTestVisible="False" />
+                        <Border x:Name="bd" CornerRadius="9" Background="Transparent" Padding="9,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Width="14" Height="14" VerticalAlignment="Center">
+                                    <Ellipse x:Name="ring" Width="14" Height="14" Stroke="{DynamicResource BorderStrong}"
+                                             StrokeThickness="1.5" />
+                                    <Ellipse x:Name="dot" Width="6" Height="6" Fill="{StaticResource Accent}" Visibility="Collapsed" />
+                                </Grid>
+                                <ContentPresenter Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                  TextElement.Foreground="{TemplateBinding Foreground}" />
                             </Grid>
-                            <ContentPresenter Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"
-                                              TextElement.Foreground="{TemplateBinding Foreground}" />
-                        </Grid>
-                    </Border>
+                        </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="bd" Property="Background" Value="{DynamicResource NavActiveBg}" />
@@ -536,13 +595,25 @@
                             <Setter TargetName="dot" Property="Visibility" Value="Visible" />
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
                         </Trigger>
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="IsMouseOver" Value="True" />
-                                <Condition Property="IsChecked" Value="False" />
-                            </MultiTrigger.Conditions>
-                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource BgHover}" />
-                        </MultiTrigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="hov" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="hov" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Opacity" Value="0.75" />
+                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

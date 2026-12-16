@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
 using AstraTweak.Services;
@@ -13,9 +14,30 @@ public partial class App : Application
 
     public event Action? LiveMetricsChanged;
 
+    private System.Threading.Mutex? _instanceMutex;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // Single instance: keep only one Astra Tweak running.
+        _instanceMutex = new System.Threading.Mutex(true, @"Local\AstraTweak_SingleInstance", out var isFirst);
+        if (!isFirst)
+        {
+            MessageBox.Show(Loc.T("Astra Tweak zaten açık."), "Astra Tweak", MessageBoxButton.OK, MessageBoxImage.Information);
+            Shutdown();
+            return;
+        }
+
+        var coldStart = Stopwatch.StartNew();
+        DispatcherUnhandledException += (_, args) =>
+        {
+            AppLog.Write("Unhandled UI exception: " + args.Exception);
+            args.Handled = true;
+            Toast(args.Exception.Message);
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            AppLog.Write("Unhandled domain exception: " + args.ExceptionObject);
 
         Settings = SettingsStore.Load();
         Loc.SetLanguage(Settings.Language);
@@ -31,11 +53,32 @@ public partial class App : Application
 
         var pageArg = e.Args.FirstOrDefault(a => a.StartsWith("--page=", StringComparison.OrdinalIgnoreCase));
         if (pageArg is not null) Shell.Navigate(pageArg["--page=".Length..]);
+
+        if (!IsAdministrator())
+        {
+            AppLog.Write("Running without administrator rights; write tweaks will fail.");
+            Dispatcher.BeginInvoke(() => Toast(Loc.T("Yönetici izni yok. Bazı ayarlar uygulanamaz; uygulamayı yönetici olarak çalıştır.")));
+        }
+        coldStart.Stop();
+        AppLog.Write($"Startup {coldStart.ElapsedMilliseconds} ms, version {UpdateService.CurrentVersion()}, os build {Environment.OSVersion.Version.Build}");
+    }
+
+    private static bool IsAdministrator()
+    {
+        try
+        {
+            using var id = System.Security.Principal.WindowsIdentity.GetCurrent();
+            return new System.Security.Principal.WindowsPrincipal(id)
+                .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+        }
+        catch { return false; }
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
         Metrics?.Dispose();
+        try { _instanceMutex?.ReleaseMutex(); } catch { }
+        _instanceMutex?.Dispose();
         base.OnExit(e);
     }
 
@@ -48,14 +91,20 @@ public partial class App : Application
             _ => true
         };
 
-        var source = new Uri(dark ? "Themes/Theme.Dark.xaml" : "Themes/Theme.Light.xaml", UriKind.Relative);
-        Resources.MergedDictionaries[0] = new ResourceDictionary { Source = source };
+        void Swap()
+        {
+            var source = new Uri(dark ? "Themes/Theme.Dark.xaml" : "Themes/Theme.Light.xaml", UriKind.Relative);
+            Resources.MergedDictionaries[0] = new ResourceDictionary { Source = source };
+        }
 
         if (persist)
         {
             Settings.Theme = mode;
             SettingsStore.Save(Settings);
         }
+
+        if (Shell is not null && persist) Shell.FlashThemeSwap(Swap);
+        else Swap();
     }
 
     private static bool SystemUsesLightTheme()

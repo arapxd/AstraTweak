@@ -48,7 +48,7 @@ public static class TweakCatalog
         var saved = settings.SelectedTweaks;
         var useSaved = saved.Count > 0;
 
-        TweakItem Item(string id, string title, string desc, string risk = "low", bool rec = false, bool restart = false) =>
+        TweakItem Item(string id, string title, string desc, string risk = "low", bool rec = false, bool restart = false, string support = "all") =>
             new()
             {
                 Id = id,
@@ -57,6 +57,7 @@ public static class TweakCatalog
                 Risk = risk,
                 Recommended = rec,
                 NeedsRestart = restart,
+                Support = support,
                 IsSelected = !useSaved || saved.Contains(id)
             };
 
@@ -78,11 +79,22 @@ public static class TweakCatalog
             Item("memory-mgmt", "Bellek Yönetimi", "Bellek yönetimi ayarlarını oyun odaklı düzenler.", "med"),
             Item("background-svc", "Arka Plan Servisleri", "Telemetri servislerini (DiagTrack vb.) kısıtlar.", "med"),
             Item("visual-fx", "Görsel Efektler", "Animasyonları azaltıp arayüz yanıtını hızlandırır."),
+            Item("menu-delay", "Menü Gecikmesini Kaldır", "Menü açılış gecikmesini azaltır (daha hızlı hissiyat).", rec: true),
+            Item("startup-delay", "Başlangıç Gecikmesini Kapat", "Uygulamaların başlangıç gecikmesini kaldırır.", rec: true),
             Item("sysmain", "SysMain ve Arama", "SysMain ve Windows Search başlangıç türünü düzenler.", "med"),
             Item("hibernate-off", "Hazırda Bekletmeyi Kapat", "Hibernation'ı kapatır; disk alanı kazanır ve uyku davranışını sadeleştirir.", "med"),
             Item("usb-power", "USB Güç Tasarrufunu Kapat", "USB seçici askıya almayı kapatır (giriş/USB cihazlar için).", rec: true),
             Item("sticky-keys", "Yapışkan Tuşları Kapat", "Sticky/Toggle/Filter Keys kısayol tetiklerini kapatır.", rec: true),
-            Item("mouse-accel", "Fare İvmesini Kapat", "Windows mouse acceleration (Enhance Pointer Precision) kapatır.", rec: true)
+            Item("mouse-accel", "Fare İvmesini Kapat", "Windows mouse acceleration (Enhance Pointer Precision) kapatır.", rec: true),
+            Item("disable-last-access", "Son Erişim Tarihini Kapat", "Disk dosya erişim zamanı güncellemesini kapatır; disk yükünü azaltır.", rec: true),
+            Item("prefetch-off", "Prefetch/Superfetch Kapat", "Prefetch ve Superfetch (SysMain) ön yüklemeyi kapatır (SSD'lerde önerilir).", "med"),
+            Item("power-throttling-off", "Güç Kısıtlamasını Kapat (Power Throttling)", "Arka plan işlemlerde CPU kısıtlamasını kapatır.", "med"),
+            Item("edge-startup-boost", "Edge Başlangıç Hızlandırmayı Kapat", "Edge'nin arka planda açık kalmasını ve hızlı başlamasını engeller.", "med", rec: true),
+            Item("wifi-power", "Wi-Fi Güç Tasarrufunu Kapat", "Kablosuz adaptör güç tasarrufunu kapatır (en yüksek performans).", rec: true),
+            Item("ahci-lpm", "AHCI Bağlantı Güç Yönetimini Kapat", "SATA AHCI bağlantı güç yönetimini (LPM) devre dışı bırakır.", "med"),
+            Item("pcie-power", "PCIe Güç Yönetimini Kapat", "PCI Express bağlantı durumu güç yönetimini kapatır (GPU/NVMe gecikmesini azaltır).", "med"),
+            Item("no-sleep", "Uyku ve Ekran Kapanmasını Kapat", "Ekran kapanma ve uyku zaman aşımını kapatır (oyun/indirme için).", "med"),
+            Item("disk-write-cache", "Disk Yazma Önbelleğini Aç", "Fiziksel disklerde yazma önbelleğini açar (donanıma bağlı).", "med")
         ]);
 
         var network = new TweakGroup(Loc.T("Ağ"), "IcoGlobe",
@@ -113,8 +125,8 @@ public static class TweakCatalog
             Item("show-file-ext", "Dosya Uzantılarını Göster", "Gezgin'de dosya uzantılarını görünür yapar.") ,
             Item("consumer-features", "Tüketici Özelliklerini Kapat", "Önerilen uygulama/reklam önerilerini azaltır.", rec: true),
             Item("windows-tips", "Windows İpuçlarını Kapat", "Windows ipuçları ve öneri bildirimlerini kapatır."),
-            Item("copilot-disable", "Copilot'u Kapat", "Windows Copilot'u devre dışı bırakır (varsa).", "med"),
-            Item("classic-context-menu", "Klasik Sağ Tık Menüsü", "Windows 11'de klasik sağ tık menüsünü açar.", restart: true),
+            Item("copilot-disable", "Copilot'u Kapat", "Windows Copilot'u devre dışı bırakır (varsa).", "med", support: "win11"),
+            Item("classic-context-menu", "Klasik Sağ Tık Menüsü", "Windows 11'de klasik sağ tık menüsünü açar.", restart: true, support: "win11"),
             Item("fast-startup-off", "Hızlı Başlatmayı Kapat", "Fast Startup'ı kapatır; çift önyükleme/driver sorunlarını azaltabilir.", "med"),
             Item("disable-cortana", "Cortana'yı Kapat", "Cortana ve web arama entegrasyonunu kapatır.", "med", rec: true),
             Item("disable-smart-screen", "SmartScreen'i Kapat", "SmartScreen filtrelemesini kapatır (daha az uyarı, daha az koruma).", "high"),
@@ -123,7 +135,19 @@ public static class TweakCatalog
             Item("disable-start-ads", "Başlat Öneri/Reklamlarını Kapat", "Başlat menüsü önerilerini ve bazı öneri bildirimlerini kapatır."),
             Item("disable-error-reporting", "Hata Raporlamayı Kapat", "Windows Error Reporting servisini kapatır.", "med"),
             Item("disable-compat-assistant", "Uyumluluk Yardımcısını Kapat", "Program Compatibility Assistant servisini kapatır.", "med", rec: true),
-            Item("disable-sensor-services", "Sensör Servislerini Kapat", "Sensör servislerini kapatır (dokunmatik/tablet değilse genelde gereksiz).", "med")
+            Item("disable-sensor-services", "Sensör Servislerini Kapat", "Sensör servislerini kapatır (dokunmatik/tablet değilse genelde gereksiz).", "med"),
+            Item("advertising-id", "Reklam Kimliğini Kapat", "Uygulamaların reklam kimliği kullanımını kapatır."),
+            Item("app-launch-tracking", "Uygulama Başlatma Takibini Kapat", "Başlat menüsünün uygulama kullanımını izlemesini kapatır."),
+            Item("recent-docs", "Son Belgeleri Kapat", "Başlat menüsünde son kullanılan belgeleri kapatır."),
+            Item("autoplay-off", "Otomatik Oynatmayı Kapat", "Takılan aygıtların otomatik açılmasını engeller.", rec: true),
+            Item("ps7-telemetry", "PowerShell / .NET Telemetrisini Kapat", "PowerShell ve .NET CLI kullanım telemetrisini kapatır."),
+            Item("remote-assistance", "Uzak Yardımı Kapat", "Windows Uzak Yardım ile bağlantı izinlerini kapatır.", "med"),
+
+            // Win11 / privacy additions
+            Item("recall-off", "Recall'u Kapat (AI Veri Analizi)", "Windows Recall'un ekran/veri analizini kapatır (Win11 24H2+).", "med", support: "win11"),
+            Item("start-recommendations", "Başlat Öneri Bildirimlerini Kapat", "Windows 11 başlangıç menüsü öneri bildirimlerini kapatır.", support: "win11"),
+            Item("win11-windowed-games", "Pencere İçi Oyun İyileştirmeleri", "Pencere içi oyunlar için pencere iyileştirmelerini açar (Win11).", support: "win11"),
+            Item("input-personalization-off", "Konuşma/Mürekkep/Klavye Kişiselleştirmesini Kapat", "Konuşma tanıma, mürekkep ve klavye kişiselleştirme veri toplamayı kapatır.", "med")
         ]);
 
 
@@ -136,8 +160,8 @@ public static class TweakCatalog
             Item("show-all-tray-icons", "Tüm Tepsi Simgelerini Göster", "Görev çubuğundaki tüm simgeleri gösterir."),
             Item("disable-shake", "Aero Shake'i Kapat", "Pencere sallayınca küçültme özelliğini kapatır."),
             Item("disable-snap-assist", "Snap Assist'i Kapat", "Pencere yapıştırma yardımını kapatır."),
-            Item("disable-widgets", "Widget'ları Kapat", "Windows 11 widget özelliğini kapatır."),
-            Item("disable-chat", "Sohbet Simgesini Kapat", "Görev çubuğu sohbet simgesini kapatır."),
+            Item("disable-widgets", "Widget'ları Kapat", "Windows 11 widget özelliğini kapatır.", support: "win11"),
+            Item("disable-chat", "Sohbet Simgesini Kapat", "Görev çubuğu sohbet simgesini kapatır.", support: "win11"),
             Item("disable-storage-sense", "Storage Sense'i Kapat", "Otomatik depolama temizliğini kapatır."),
             Item("verbose-logon", "Ayrıntılı Giriş/Çıkış Mesajları", "Başlatma/kapatma sırasında ayrıntılı durum mesajları gösterir."),
             Item("compact-explorer", "Kompakt Dosya Gezgini", "Dosya Gezgini'nde sıkışık görünümü açar."),

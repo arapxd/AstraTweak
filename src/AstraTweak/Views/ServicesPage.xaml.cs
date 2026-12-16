@@ -23,7 +23,7 @@ public partial class ServicesPage : UserControl
         try
         {
             SummaryText.Text = Loc.T("Servisler okunuyor...");
-            GroupsHost.Children.Clear();
+            ShowSkeleton();
             var groups = await Task.Run(ServicesCatalog.Build);
             _groups = groups;
             Render(FilterBox.Text ?? "");
@@ -33,6 +33,23 @@ public partial class ServicesPage : UserControl
             SummaryText.Text = Loc.T("Servisler okunamadı.");
             GroupsHost.Children.Clear();
             GroupsHost.Children.Add(new TextBlock { Text = ex.Message, Style = (Style)FindResource("Body"), Margin = new Thickness(22, 20, 22, 0), TextWrapping = TextWrapping.Wrap });
+        }
+    }
+
+    private void ShowSkeleton()
+    {
+        GroupsHost.Children.Clear();
+        var brush = TryFindResource("BgInput") as Brush ?? new SolidColorBrush(Color.FromRgb(0x1B, 0x1D, 0x20));
+        for (var i = 0; i < 9; i++)
+        {
+            GroupsHost.Children.Add(new Border
+            {
+                Height = 56,
+                CornerRadius = new CornerRadius(10),
+                Background = brush,
+                Opacity = 0.55,
+                Margin = new Thickness(20, 5, 20, 0)
+            });
         }
     }
 

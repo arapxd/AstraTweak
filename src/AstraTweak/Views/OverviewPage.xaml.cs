@@ -20,15 +20,15 @@ public partial class OverviewPage : UserControl
 
         Ring.Animate = App.Current.Settings.Animations;
 
-        SetInfo(SysOs, SystemInfo.OsName);
-        SetInfo(SysCpu, SystemInfo.CpuName);
-        SetInfo(SysGpu, SystemInfo.GpuName);
-        SysRam.Text = SystemInfo.RamTotal;
-        SetInfo(SysDisk, SystemInfo.DiskFree);
-        SysUptime.Text = SystemInfo.Uptime;
-
-        ActivityProfile.Text = Loc.F("{0} profili algılandı", SystemInfo.ProfileName);
-        ActivityStart.Text = Loc.F("Uygulama başlatıldı · {0}", DateTime.Now.ToString("HH:mm", Loc.Culture));
+        // First frame paints immediately; slow info fills in after the window is visible.
+        SysOs.Text = "…";
+        SysCpu.Text = "…";
+        SysGpu.Text = "…";
+        SysRam.Text = "…";
+        SysDisk.Text = "…";
+        SysUptime.Text = "…";
+        ActivityProfile.Text = "…";
+        ActivityStart.Text = "…";
 
         var profile = App.Current.Settings.Profile == "auto" ? SystemInfo.ProfileKey : App.Current.Settings.Profile;
         foreach (var rb in FindRadios(this))
@@ -37,7 +37,39 @@ public partial class OverviewPage : UserControl
         }
 
         _init = false;
-        Loaded += (_, _) => VerifyPending();
+        Loaded += (_, _) => { VerifyPending(); _ = LoadSystemInfoAsync(); };
+    }
+
+    private async Task LoadSystemInfoAsync()
+    {
+        try
+        {
+            var d = await Task.Run(() => new
+            {
+                Os = SystemInfo.OsName,
+                Cpu = SystemInfo.CpuName,
+                Gpu = SystemInfo.GpuName,
+                Ram = SystemInfo.RamTotal,
+                Disk = SystemInfo.DiskFree,
+                Uptime = SystemInfo.Uptime,
+                Profile = SystemInfo.ProfileName,
+                Key = SystemInfo.ProfileKey
+            });
+            SetInfo(SysOs, d.Os);
+            SetInfo(SysCpu, d.Cpu);
+            SetInfo(SysGpu, d.Gpu);
+            SysRam.Text = d.Ram;
+            SetInfo(SysDisk, d.Disk);
+            SysUptime.Text = d.Uptime;
+            ActivityProfile.Text = Loc.F("{0} profili algılandı", d.Profile);
+            ActivityStart.Text = Loc.F("Uygulama başlatıldı · {0}", DateTime.Now.ToString("HH:mm", Loc.Culture));
+            var profile = App.Current.Settings.Profile == "auto" ? d.Key : App.Current.Settings.Profile;
+            foreach (var rb in FindRadios(this))
+            {
+                if (rb.GroupName == "OsProfile" && rb.Tag as string == profile) rb.IsChecked = true;
+            }
+        }
+        catch { }
     }
 
     private void VerifyPending()

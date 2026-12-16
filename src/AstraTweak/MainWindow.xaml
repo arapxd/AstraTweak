@@ -4,7 +4,7 @@
         xmlns:controls="clr-namespace:AstraTweak.Controls"
         xmlns:loc="clr-namespace:AstraTweak.Services"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="Astra Tweak" Width="1440" Height="900" MinWidth="1180" MinHeight="740"
+        Title="Astra Tweak" Width="1440" Height="900" MinWidth="1040" MinHeight="680"
         WindowStartupLocation="CenterScreen" WindowStyle="SingleBorderWindow" ResizeMode="CanResize"
         Background="{DynamicResource BgBase}" Foreground="{DynamicResource TextPrimary}"
         FontFamily="Segoe UI Variable Text, Segoe UI" UseLayoutRounding="True" SnapsToDevicePixels="True"
@@ -114,6 +114,13 @@
                                     <TextBlock Text="{loc:Tr Ağ}" Margin="11,0,0,0" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
+                            <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Tag="fix"
+                                         Checked="OnNavChecked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IcoShield}" Style="{StaticResource Icon}" />
+                                    <TextBlock Text="{loc:Tr Düzeltmeler}" Margin="11,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
                             <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Tag="services"
                                          Checked="OnNavChecked">
                                 <StackPanel Orientation="Horizontal">
@@ -123,6 +130,13 @@
                             </RadioButton>
 
                             <TextBlock Text="{loc:Tr UYGULAMA}" Style="{StaticResource SectionLabel}" Margin="22,18,0,6" />
+                            <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Tag="update"
+                                         Checked="OnNavChecked">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IcoDownload}" Style="{StaticResource Icon}" />
+                                    <TextBlock Text="{loc:Tr Güncelleme}" Margin="11,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
                             <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Tag="settings"
                                          Checked="OnNavChecked">
                                 <StackPanel Orientation="Horizontal">
@@ -202,14 +216,14 @@
                         </Border>
 
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Style="{StaticResource WinButton}" Click="OnMinimizeClick" ToolTip="{loc:Tr Küçült}">
+                            <Button Style="{StaticResource WinButton}" Click="OnMinimizeClick" ToolTip="{loc:Tr Küçült}" AutomationProperties.Name="{loc:Tr Küçült}">
                                 <Path Data="{StaticResource IcoMin}" Style="{StaticResource Icon}" Width="14" Height="14" />
                             </Button>
-                            <Button Style="{StaticResource WinButton}" Click="OnMaximizeClick" ToolTip="{loc:Tr Büyüt}">
+                            <Button Style="{StaticResource WinButton}" Click="OnMaximizeClick" ToolTip="{loc:Tr Büyüt}" AutomationProperties.Name="{loc:Tr Büyüt}">
                                 <Path x:Name="MaxIcon" Data="{StaticResource IcoMax}" Style="{StaticResource Icon}"
                                       Width="13" Height="13" />
                             </Button>
-                            <Button Style="{StaticResource WinCloseButton}" Click="OnCloseClick" ToolTip="{loc:Tr Kapat}">
+                            <Button Style="{StaticResource WinCloseButton}" Click="OnCloseClick" ToolTip="{loc:Tr Kapat}" AutomationProperties.Name="{loc:Tr Kapat}">
                                 <Path Data="{StaticResource IcoClose}" Style="{StaticResource Icon}" Width="14" Height="14" />
                             </Button>
                         </StackPanel>
@@ -227,9 +241,12 @@
         <!-- ================= Command palette ================= -->
         <Grid x:Name="PaletteLayer" Visibility="Collapsed" Panel.ZIndex="10" Background="#99000000"
               MouseDown="OnPaletteBackdropDown">
-            <Border Width="560" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,108,0,0"
+            <Border x:Name="PaletteCard" Width="560" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,108,0,0"
                     Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderStrong}"
-                    BorderThickness="1" CornerRadius="14" Padding="8">
+                    BorderThickness="1" CornerRadius="14" Padding="8" RenderTransformOrigin="0.5,0">
+                <Border.RenderTransform>
+                    <ScaleTransform x:Name="PaletteScale" ScaleX="1" ScaleY="1" />
+                </Border.RenderTransform>
                 <Border.Effect>
                     <DropShadowEffect Color="#000000" BlurRadius="42" ShadowDepth="14" Opacity="0.5" />
                 </Border.Effect>
@@ -321,16 +338,22 @@
             </controls:GlassCard>
         </Grid>
 
+        <!-- ================= Theme fade overlay ================= -->
+        <Border x:Name="ThemeFade" Background="{DynamicResource BgBase}" Opacity="0" IsHitTestVisible="False"
+                Panel.ZIndex="30" Visibility="Collapsed" />
+
         <!-- ================= Toast ================= -->
         <Border x:Name="Toast" Visibility="Collapsed" Opacity="0" Panel.ZIndex="20"
                 HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,28"
                 Background="{DynamicResource BgElevated}" BorderBrush="{DynamicResource BorderStrong}"
                 BorderThickness="1" CornerRadius="10" Padding="14,10">
             <StackPanel Orientation="Horizontal">
-                <Path Data="{StaticResource IcoInfo}" Style="{StaticResource Icon}" Width="16" Height="16"
+                <Path x:Name="ToastIcon" Data="{StaticResource IcoInfo}" Style="{StaticResource Icon}" Width="16" Height="16"
                       Stroke="{StaticResource Accent}" VerticalAlignment="Center" />
                 <TextBlock x:Name="ToastText" Margin="9,0,0,0" FontSize="12.5" VerticalAlignment="Center"
-                           Foreground="{DynamicResource TextPrimary}" />
+                           Foreground="{DynamicResource TextPrimary}" MaxWidth="420" TextWrapping="Wrap" />
+                <Button x:Name="ToastAction" Style="{StaticResource SecondaryButton}" Margin="12,0,0,0"
+                        Padding="10,4" FontSize="11.5" Visibility="Collapsed" Click="OnToastActionClick" />
             </StackPanel>
         </Border>
     </Grid>

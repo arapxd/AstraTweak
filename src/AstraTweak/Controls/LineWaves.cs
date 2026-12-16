@@ -26,8 +26,8 @@ public sealed class LineWaves : FrameworkElement
     public LineWaves()
     {
         IsHitTestVisible = false;
-        _timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(42) };
-        _timer.Tick += (_, _) => { _t += 0.042; InvalidateVisual(); };
+        _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(66) };
+        _timer.Tick += (_, _) => { _t += 0.066; InvalidateVisual(); };
         Loaded += (_, _) => Sync();
         Unloaded += (_, _) => Sync();
     }

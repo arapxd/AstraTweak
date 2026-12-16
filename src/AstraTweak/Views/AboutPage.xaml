@@ -67,6 +67,12 @@
                                 <TextBlock Text="{loc:Tr Tanılama bilgisini kopyala}" Margin="9,0,0,0" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
+                        <Button Style="{StaticResource SecondaryButton}" Click="OnOpenLogClick" Margin="0,0,8,8">
+                            <TextBlock Text="{loc:Tr Log dosyasını aç}" />
+                        </Button>
+                        <Button Style="{StaticResource SecondaryButton}" Click="OnCopyLogClick" Margin="0,0,8,8">
+                            <TextBlock Text="{loc:Tr Log kopyala}" />
+                        </Button>
                         <Button Style="{StaticResource SecondaryButton}" Click="OnNotesClick" Margin="0,0,8,8">
                             <TextBlock Text="{loc:Tr Sürüm notları}" />
                         </Button>

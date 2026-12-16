@@ -71,7 +71,7 @@
                                             <TextBlock Text="{loc:Tr Win 11}" Margin="7,0,0,0" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton Style="{StaticResource Segment}" GroupName="OsProfile" Tag="win8"
+                                    <RadioButton Style="{StaticResource Segment}" GroupName="OsProfile" Tag="win8" Visibility="Collapsed"
                                                  Margin="4,0,0,0" Checked="OnProfileChecked">
                                         <StackPanel Orientation="Horizontal">
                                             <Path Data="{StaticResource IcoWindows}" Style="{StaticResource IconFill}"
@@ -79,7 +79,7 @@
                                             <TextBlock Text="{loc:Tr Win 8}" Margin="7,0,0,0" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton Style="{StaticResource Segment}" GroupName="OsProfile" Tag="win7"
+                                    <RadioButton Style="{StaticResource Segment}" GroupName="OsProfile" Tag="win7" Visibility="Collapsed"
                                                  Margin="4,0,0,0" Checked="OnProfileChecked">
                                         <StackPanel Orientation="Horizontal">
                                             <Path Data="{StaticResource IcoWindows}" Style="{StaticResource IconFill}"

@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Media3D;
 using System.Windows.Threading;
+using AstraTweak.Controls;
 using AstraTweak.Models;
 using AstraTweak.Services;
 using AstraTweak.Views;
@@ -26,6 +27,8 @@ public partial class MainWindow : Window
         ["gpu"] = new("Ekran Kartı", "Optimizasyon"),
         ["network"] = new("Ağ", "Optimizasyon"),
         ["services"] = new("Hizmetler", "Optimizasyon"),
+        ["fix"] = new("Düzeltmeler", "Optimizasyon"),
+        ["update"] = new("Güncelleme", "Uygulama"),
         ["settings"] = new("Ayarlar", "Uygulama"),
         ["about"] = new("Hakkında", "Uygulama")
     };
@@ -44,7 +47,11 @@ public partial class MainWindow : Window
             "Ctrl+K ile her sayfaya veya işleme ulaş; tema, dil ve kompakt görünümü Ayarlar'dan değiştir.")
     ];
 
+    private static readonly string[] PageOrder =
+        ["overview", "performance", "startup", "backup", "cleanup", "gpu", "network", "services", "fix", "update", "settings", "about"];
+
     private readonly Dictionary<string, FrameworkElement> _pageCache = new();
+    private readonly List<string> _pageUsage = new();
     private readonly DispatcherTimer _metricTimer;
     private readonly DispatcherTimer _toastTimer;
     private readonly List<PaletteCommand> _paletteAll = new();
@@ -55,6 +62,7 @@ public partial class MainWindow : Window
     private int _tourIndex;
     private bool _sampling;
     private bool _ready;
+    private Action? _toastAction;
 
     public MainWindow()
     {
@@ -89,11 +97,40 @@ public partial class MainWindow : Window
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         FitToScreen();
+        if (App.Current.Settings.Animations)
+        {
+            Root.Opacity = 0;
+            Root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
+        }
+        _ = CheckUpdateAutoAsync();
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+        {
+            if (!_pageCache.ContainsKey("performance"))
+                _pageCache["performance"] = CreatePage("performance");
+        }));
 
         if (App.Current.Settings.TourSeen) return;
         App.Current.Settings.TourSeen = true;
         App.Current.SaveSettings();
         StartTour();
+    }
+
+    private async Task CheckUpdateAutoAsync()
+    {
+        try
+        {
+            if (!App.Current.Settings.UpdateChecks) return;
+            var info = await UpdateService.CheckAsync();
+            if (info.Available)
+                ShowToast(
+                    Loc.F("Yeni sürüm mevcut: v{0} (şu an v{1}). Güncelleme sayfasından indir.", info.LatestVersion, info.CurrentVersion),
+                    actionLabel: Loc.T("Güncelle"),
+                    action: () => Navigate("update"));
+        }
+        catch { }
     }
 
     private void FitToScreen()
@@ -112,6 +149,10 @@ public partial class MainWindow : Window
         if (!_ready) return;
         if (!Pages.TryGetValue(key, out var info) || _currentPage == key) return;
 
+        var fromIndex = Array.IndexOf(PageOrder, _currentPage);
+        var toIndex = Array.IndexOf(PageOrder, key);
+        var direction = fromIndex >= 0 && toIndex >= 0 && toIndex < fromIndex ? -1 : 1;
+
         _currentPage = key;
         CrumbCategory.Text = Loc.T(info.Category);
         CrumbPage.Text = Loc.T(info.Title);
@@ -121,24 +162,39 @@ public partial class MainWindow : Window
             page = CreatePage(key);
             _pageCache[key] = page;
         }
+        _pageUsage.Remove(key);
+        _pageUsage.Add(key);
+        while (_pageCache.Count > 5 && _pageUsage.Count > 0)
+        {
+            var oldest = _pageUsage.FirstOrDefault(k => k != key && k != "overview");
+            if (oldest is null) break;
+            _pageUsage.Remove(oldest);
+            _pageCache.Remove(oldest);
+        }
 
         PageHost.Content = page;
 
         if (App.Current.Settings.Animations)
         {
+            // Directional slide + fade: forward enters from the right, back from the left.
             PageHost.BeginAnimation(OpacityProperty,
-                new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)));
-            PageShift.BeginAnimation(TranslateTransform.YProperty,
-                new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(180))
+                new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(190))
                 {
                     EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
                 });
+            PageShift.BeginAnimation(TranslateTransform.XProperty,
+                new DoubleAnimation(26 * direction, 0, TimeSpan.FromMilliseconds(220))
+                {
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                });
+            PageShift.Y = 0;
         }
         else
         {
             PageHost.BeginAnimation(OpacityProperty, null);
-            PageShift.BeginAnimation(TranslateTransform.YProperty, null);
+            PageShift.BeginAnimation(TranslateTransform.XProperty, null);
             PageHost.Opacity = 1;
+            PageShift.X = 0;
             PageShift.Y = 0;
         }
 
@@ -164,6 +220,8 @@ public partial class MainWindow : Window
         "gpu" => new GpuPage(this),
         "network" => new NetworkPage(this),
         "services" => new ServicesPage(this),
+        "fix" => new FixPage(this),
+        "update" => new UpdatePage(this),
         "settings" => new SettingsPage(this),
         _ => new AboutPage(this)
     };
@@ -175,8 +233,11 @@ public partial class MainWindow : Window
 
     public void ApplyCompact()
     {
-        var scale = App.Current.Settings.Compact ? 0.9 : 1.0;
-        PageHost.LayoutTransform = scale == 1.0 ? Transform.Identity : new ScaleTransform(scale, scale);
+        // Density switch: shrink shared card padding instead of scaling (keeps text crisp).
+        var compact = App.Current.Settings.Compact;
+        Resources["CardPadding"] = new Thickness(compact ? 14 : 22);
+        Resources["CardTightPadding"] = new Thickness(compact ? 11 : 16);
+        PageHost.LayoutTransform = Transform.Identity;
     }
 
     public void ApplyMotion() => Waves.Animate = App.Current.Settings.Animations;
@@ -238,12 +299,28 @@ public partial class MainWindow : Window
         }
         else
         {
-            if (!_metricTimer.IsEnabled) _metricTimer.Start();
+            UpdateMetricTimer();
             if (PageHost.Content is OverviewPage overview)
             {
                 overview.SetLiveEnabled(true);
                 overview.Apply(_lastMetrics);
             }
+        }
+    }
+
+    // Resource usage: do not sample metrics while minimized or in the background.
+    private void UpdateMetricTimer()
+    {
+        var shouldRun = App.Current.Settings.LiveMetrics
+                        && WindowState != WindowState.Minimized
+                        && IsActive;
+        if (shouldRun)
+        {
+            if (!_metricTimer.IsEnabled) _metricTimer.Start();
+        }
+        else if (_metricTimer.IsEnabled)
+        {
+            _metricTimer.Stop();
         }
     }
 
@@ -277,12 +354,16 @@ public partial class MainWindow : Window
         AddPage("Temizlik", "Optimizasyon", "cleanup", "Ctrl 9", "IcoTrash");
         AddPage("Ekran Kartı", "Optimizasyon", "gpu", "Ctrl 0", "IcoMonitor");
         AddPage("Ağ", "Optimizasyon", "network", "Ctrl 5", "IcoGlobe");
+        AddPage("Düzeltmeler", "Optimizasyon", "fix", "", "IcoShield");
         AddPage("Hizmetler", "Optimizasyon", "services", "Ctrl 6", "IcoActivity");
+        AddPage("Güncelleme", "Uygulama", "update", "", "IcoDownload");
         AddPage("Ayarlar", "Uygulama", "settings", "Ctrl 7", "IcoSettings");
         AddPage("Hakkında", "Uygulama", "about", "Ctrl 8", "IcoInfo");
 
         AddAction("Yedek oluştur", "IcoDownload", "backup");
         AddAction("Geçici dosyaları temizle", "IcoTrash", "cleanup");
+        AddAction("Sorun düzelt", "IcoShield", "fix");
+        AddAction("Güncellemeyi kontrol et", "IcoDownload", "update");
         AddAction("Tanıtım turunu başlat", "IcoCompass", "tour");
         AddAction("Kompakt görünümü aç/kapat", "IcoLayout", "compact");
         AddAction("Temayı değiştir", "IcoSun", "theme");
@@ -294,6 +375,17 @@ public partial class MainWindow : Window
     private void OpenPalette()
     {
         PaletteLayer.Visibility = Visibility.Visible;
+        if (App.Current.Settings.Animations)
+        {
+            PaletteLayer.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(130))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var scaleAnim = new DoubleAnimation(0.98, 1, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease };
+            PaletteScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleAnim);
+            PaletteScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleAnim.Clone());
+        }
         PaletteInput.Text = "";
         FilterPalette("");
         PaletteInput.Focus();
@@ -303,6 +395,12 @@ public partial class MainWindow : Window
     private void ClosePalette()
     {
         PaletteLayer.Visibility = Visibility.Collapsed;
+        PaletteLayer.BeginAnimation(OpacityProperty, null);
+        PaletteLayer.Opacity = 1;
+        PaletteScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        PaletteScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        PaletteScale.ScaleX = 1;
+        PaletteScale.ScaleY = 1;
         PaletteInput.Text = "";
     }
 
@@ -698,6 +796,45 @@ public partial class MainWindow : Window
     {
         base.OnStateChanged(e);
         MaxIcon.Data = (Geometry)FindResource(WindowState == WindowState.Maximized ? "IcoRestore" : "IcoMax");
+        UpdateMetricTimer();
+    }
+
+    protected override void OnActivated(EventArgs e)
+    {
+        base.OnActivated(e);
+        UpdateMetricTimer();
+    }
+
+    protected override void OnDeactivated(EventArgs e)
+    {
+        base.OnDeactivated(e);
+        UpdateMetricTimer();
+    }
+
+    /// <summary>Smooth theme crossfade: fade the base color in, swap resources, fade out.</summary>
+    public void FlashThemeSwap(Action swap)
+    {
+        if (!App.Current.Settings.Animations || !IsLoaded)
+        {
+            swap();
+            return;
+        }
+        ThemeFade.Visibility = Visibility.Visible;
+        var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(110))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        fadeIn.Completed += (_, _) =>
+        {
+            swap();
+            var fadeOut = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(170))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+            };
+            fadeOut.Completed += (_, _) => ThemeFade.Visibility = Visibility.Collapsed;
+            ThemeFade.BeginAnimation(OpacityProperty, fadeOut);
+        };
+        ThemeFade.BeginAnimation(OpacityProperty, fadeIn);
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -718,19 +855,39 @@ public partial class MainWindow : Window
 
     // ---------------------------------------------------------------- toast
 
-    public void ShowToast(string message)
+    public void ShowToast(string message, bool error = false, string? actionLabel = null, Action? action = null)
     {
         ToastText.Text = message;
+        ToastIcon.Stroke = (Brush)(TryFindResource(error ? "RedDot" : "Accent") ?? Brushes.LightGray);
+        _toastAction = action;
+        ToastAction.Visibility = action is not null && !string.IsNullOrEmpty(actionLabel) ? Visibility.Visible : Visibility.Collapsed;
+        ToastAction.Content = actionLabel;
         Toast.Visibility = Visibility.Visible;
-        Toast.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)));
+        var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        Toast.BeginAnimation(OpacityProperty, fadeIn);
         _toastTimer.Stop();
         _toastTimer.Start();
+    }
+
+    private void OnToastActionClick(object sender, RoutedEventArgs e)
+    {
+        var action = _toastAction;
+        _toastAction = null;
+        HideToast();
+        action?.Invoke();
     }
 
     private void HideToast()
     {
         _toastTimer.Stop();
-        var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(220));
+        _toastAction = null;
+        var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(220))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
         fade.Completed += (_, _) => Toast.Visibility = Visibility.Collapsed;
         Toast.BeginAnimation(OpacityProperty, fade);
     }
@@ -895,9 +1052,13 @@ public partial class MainWindow : Window
             return (Button)System.Windows.Markup.XamlReader.Parse(xaml);
         }
 
+        AstraTweak.Services.BackupInfo? preBackup = null;
         var footer = new StackPanel { Visibility = Visibility.Collapsed };
         footer.Children.Add(new Border { Height = 1, Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1F, 0x21, 0x24)), Margin = new Thickness(0, 26, 0, 0) });
         var buttonRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
+        var restoreBtn = MakeFlatButton("#17181B", "#2A2D31", "#E5E7EB");
+        restoreBtn.Content = Loc.T("Geri al");
+        restoreBtn.Margin = new Thickness(0, 0, 12, 0);
         var laterBtn = MakeFlatButton("#17181B", "#2A2D31", "#E5E7EB");
         laterBtn.Content = Loc.T("Daha sonra");
         laterBtn.Margin = new Thickness(0, 0, 12, 0);
@@ -911,7 +1072,7 @@ public partial class MainWindow : Window
         });
         restartContent.Children.Add(new TextBlock { Text = Loc.T("Şimdi yeniden başlat"), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = System.Windows.Media.Brushes.White, VerticalAlignment = VerticalAlignment.Center });
         restartBtn.Content = restartContent;
-        buttonRow.Children.Add(laterBtn); buttonRow.Children.Add(restartBtn);
+        buttonRow.Children.Add(restoreBtn); buttonRow.Children.Add(laterBtn); buttonRow.Children.Add(restartBtn);
         footer.Children.Add(buttonRow);
 
         void CloseOverlay()
@@ -926,6 +1087,19 @@ public partial class MainWindow : Window
             }
         }
         laterBtn.Click += (_, _) => CloseOverlay();
+        restoreBtn.Click += async (_, _) =>
+        {
+            if (preBackup is null) { ShowToast(Loc.T("Geri alınacak yedek bulunamadı.")); return; }
+            var ok = await ConfirmAsync(Loc.T("Geri al"), Loc.T("Optimize öncesi yedek geri yüklenecek. Devam edilsin mi?"), Loc.T("Geri al"));
+            if (!ok) return;
+            try
+            {
+                var r = await Task.Run(() => BackupService.Restore(preBackup.FilePath));
+                ShowToast(Loc.F("Geri yüklendi: {0} değer.", r.Applied));
+                CloseOverlay();
+            }
+            catch (Exception ex) { ShowToast(ex.Message); }
+        };
         restartBtn.Click += (_, _) =>
         {
             ShowToast(Loc.T("Bilgisayar 3 saniye içinde yeniden başlatılacak."));
@@ -1018,15 +1192,23 @@ public partial class MainWindow : Window
 
             MarkStep(1, true, false);
             SetProgress(52, Loc.T("Mevcut sistem değerleri kaydediliyor"));
-            try { await Task.Run(() => BackupService.Create("before-apply")); } catch { }
+            try { preBackup = await Task.Run(() => BackupService.Create("before-apply")); } catch { }
             await Task.Delay(500);
             MarkStep(1, false, true);
 
             MarkStep(2, true, false);
             SetProgress(72, Loc.T("Seçili ayarlar sisteme yazılıyor")); await Task.Delay(500);
-            var pack = await Task.Run(() => TweakEngine.ApplyLicanyGamePack());
+            var profile = App.Current.Settings.Profile == "auto" ? SystemInfo.ProfileKey : App.Current.Settings.Profile;
+            var pack = await Task.Run(() => TweakEngine.ApplyLicanyGamePack(profile));
             var hz = await Task.Run(() => TweakEngine.SetMaxRefreshRate());
             var smooth = await Task.Run(() => TweakEngine.ApplySmoothnessPack());
+            // Apply the OS-profile tweaks: Win11-only items only on Windows 11 + Win11 profile.
+            if (profile == "win11" && TweakEngine.IsWindows11)
+            {
+                foreach (var id in new[] { "classic-context-menu", "disable-widgets", "disable-chat", "copilot-disable" })
+                    await Task.Run(() => TweakEngine.Apply(id, true));
+            }
+            AppLog.Write($"Optimize applied, profile={profile}, win11={TweakEngine.IsWindows11}");
             await Task.Delay(500);
             MarkStep(2, false, true);
 

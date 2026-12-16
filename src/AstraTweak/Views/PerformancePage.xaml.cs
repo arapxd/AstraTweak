@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -10,6 +11,8 @@ public partial class PerformancePage : UserControl
 {
     private readonly MainWindow _shell;
     private readonly List<TweakGroup> _groups;
+    private readonly ObservableCollection<object> _rows = new();
+    private string _filter = "all";
     private bool _init = true;
 
     public PerformancePage(MainWindow shell)
@@ -23,7 +26,7 @@ public partial class PerformancePage : UserControl
             item.PropertyChanged += OnItemChanged;
         }
 
-        GroupsList.ItemsSource = _groups;
+        GroupsList.ItemsSource = _rows;
 
         var detected = SystemInfo.ProfileKey;
         DetectedWin10.Visibility = detected == "win10" ? Visibility.Visible : Visibility.Collapsed;
@@ -37,8 +40,51 @@ public partial class PerformancePage : UserControl
             if (child.GroupName == "Profile" && child.Tag as string == profile) child.IsChecked = true;
         }
 
+        ApplyProfileSupport(profile);
+        RebuildRows();
         UpdateSummary();
         _init = false;
+        _ = ProbeAllAsync();
+    }
+
+    /// <summary>Reads applied/not-applied state off the UI thread so the page opens instantly.</summary>
+    private async Task ProbeAllAsync()
+    {
+        try
+        {
+            var ids = _groups.SelectMany(g => g.Items).Select(i => i.Id).ToList();
+            var map = await Task.Run(() => ids.ToDictionary(id => id, TweakEngine.Probe));
+            foreach (var item in _groups.SelectMany(g => g.Items))
+                if (map.TryGetValue(item.Id, out var status)) item.Status = status;
+            if (_filter == "notapplied") RebuildRows();
+        }
+        catch { }
+    }
+
+    private void OnFilterChecked(object sender, RoutedEventArgs e)
+    {
+        if (sender is not RadioButton { Tag: string tag }) return;
+        if (_filter == tag) return;
+        _filter = tag;
+        RebuildRows();
+    }
+
+    private void RebuildRows()
+    {
+        _rows.Clear();
+        foreach (var group in _groups)
+        {
+            var items = _filter switch
+            {
+                "rec" => group.Items.Where(i => i.Recommended).ToList(),
+                "low" => group.Items.Where(i => i.Risk == "low").ToList(),
+                "notapplied" => group.Items.Where(i => i.Status == "not").ToList(),
+                _ => group.Items.ToList()
+            };
+            if (items.Count == 0) continue;
+            _rows.Add(group);
+            foreach (var item in items) _rows.Add(item);
+        }
     }
 
     private void OnItemChanged(object? sender, PropertyChangedEventArgs e)
@@ -135,7 +181,7 @@ public partial class PerformancePage : UserControl
     private async void OnApplyClick(object sender, RoutedEventArgs e)
     {
         SaveSelection();
-        var selected = _groups.SelectMany(g => g.Items).Where(i => i.IsSelected).ToList();
+        var selected = _groups.SelectMany(g => g.Items).Where(i => i.IsSelected && i.IsApplicable).ToList();
         if (selected.Count == 0)
         {
             _shell.ShowToast(Loc.T("Önce en az bir ayar seç."));
@@ -148,33 +194,60 @@ public partial class PerformancePage : UserControl
             Loc.T("Uygula"));
         if (!ok) return;
 
+        var originalContent = ApplyBtn.Content;
+        ApplyBtn.IsEnabled = false;
+        ApplyBtn.Content = Loc.T("Uygulanıyor…");
+        try
+        {
         try { await Task.Run(() => BackupService.Create("before-apply")); } catch { /* best-effort backup */ }
 
         var applied = 0;
         var failed = 0;
+        var skipped = 0;
         string? lastError = null;
         await Task.Run(() =>
         {
             foreach (var item in selected)
             {
                 var r = TweakEngine.Apply(item.Id, enable: true);
-                if (r.Ok) applied++; else { failed++; lastError = r.Message; }
+                if (r.Skipped) skipped++;
+                else if (r.Ok) applied++; else { failed++; lastError = r.Message; AppLog.Write($"Tweak {item.Id} failed: {r.Message}"); }
             }
         });
+
+        await ProbeAllAsync();
 
         var restart = selected.Any(i => i.NeedsRestart);
         var msg = failed == 0
             ? Loc.F("{0} ayar uygulandı.", applied)
             : Loc.F("{0} ayar uygulandı, {1} başarısız. {2}", applied, failed, lastError ?? "");
+        if (skipped > 0) msg += " " + Loc.F("{0} ayar bu sürümde desteklenmediği için atlandı.", skipped);
         if (restart) msg += " " + Loc.T("Bazı ayarlar için bilgisayarı yeniden başlatın.");
-        _shell.ShowToast(msg);
+        _shell.ShowToast(msg, error: failed > 0);
+        }
+        finally
+        {
+            ApplyBtn.IsEnabled = true;
+            ApplyBtn.Content = originalContent;
+        }
     }
 
     private void OnProfileChecked(object sender, RoutedEventArgs e)
     {
-        if (_init || sender is not RadioButton { Tag: string tag }) return;
-        App.Current.Settings.Profile = tag;
-        App.Current.SaveSettings();
+        if (sender is not RadioButton { Tag: string tag }) return;
+        if (!_init)
+        {
+            App.Current.Settings.Profile = tag;
+            App.Current.SaveSettings();
+        }
+        ApplyProfileSupport(tag);
+        if (!_init) { UpdateSummary(); SaveSelection(); }
+    }
+
+    private void ApplyProfileSupport(string profileKey)
+    {
+        foreach (var item in _groups.SelectMany(g => g.Items))
+            item.IsApplicable = item.SupportsProfile(profileKey);
     }
 
     private void OnProfileApplyClick(object sender, RoutedEventArgs e) =>
