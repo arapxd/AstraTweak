@@ -6,7 +6,7 @@
              Background="Transparent">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="28,16,30,30">
-            <TextBlock Text="{loc:Tr Ayarlar}" Style="{StaticResource Title}" />
+            <TextBlock Text="{loc:Tr İnce Ayarlar}" Style="{StaticResource Title}" />
             <TextBlock Text="{loc:Tr 'Anahtarı açtığın an uygulanır, kapatınca Windows varsayılanına döner.'}"
                        Style="{StaticResource Subtitle}" />
 

@@ -13,16 +13,9 @@
 
         <!-- Header -->
         <StackPanel HorizontalAlignment="Center" Margin="0,8,0,0">
-            <Border HorizontalAlignment="Center" CornerRadius="10" Padding="12,5" Background="#22E5342A" BorderBrush="#44E5342A" BorderThickness="1">
-                <StackPanel Orientation="Horizontal">
-                    <Ellipse x:Name="StatusDot" Width="6" Height="6" Fill="{StaticResource Accent}" VerticalAlignment="Center" />
-                    <TextBlock x:Name="StatusLabel" Text="{loc:Tr ANALİZ VE OPTİMİZASYON SÜRÜYOR}" FontSize="10.5" FontWeight="SemiBold"
-                               Foreground="{StaticResource AccentText}" Margin="7,0,0,0" />
-                </StackPanel>
-            </Border>
-            <TextBlock x:Name="Headline" Text="{loc:Tr Sisteminiz analiz ediliyor}" Style="{StaticResource Title}" FontSize="30"
+            <TextBlock x:Name="Headline" Text="{loc:Tr Sisteminizi keşfetmeye hazır mısınız?}" Style="{StaticResource Title}" FontSize="30"
                        HorizontalAlignment="Center" Margin="0,14,0,0" />
-            <TextBlock x:Name="Subline" Text="{loc:Tr '6 alan kontrol edilir, ardından optimize edilir.'}" Style="{StaticResource Small}"
+            <TextBlock x:Name="Subline" Text="{loc:Tr 'Analiz Et ve Optimize Et’e basın, gerisini Astra halleder.'}" Style="{StaticResource Small}"
                        HorizontalAlignment="Center" Margin="0,6,0,0" />
         </StackPanel>
 
@@ -35,7 +28,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- Left: what we check -->
-            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,18,0" MaxWidth="240" HorizontalAlignment="Left">
+            <StackPanel x:Name="LeftPanel" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,18,0" MaxWidth="240" HorizontalAlignment="Left" Opacity="0">
                 <TextBlock Text="{loc:Tr KONTROL EDİLENLER}" Style="{StaticResource SectionLabel}" Margin="4,0,0,10" TextWrapping="Wrap" />
                 <StackPanel x:Name="CheckList" />
             </StackPanel>
@@ -49,17 +42,17 @@
                 <Grid Width="380" Height="380" HorizontalAlignment="Center">
                     <controls:AnalysisOrbit x:Name="Orbit" Progress="0" Active="False" CompletedNodes="0" />
                     <Border Width="92" Height="92" CornerRadius="46" Background="#14000000" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Image Source="Assets/logo.png" Width="60" Height="60" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <Image Source="pack://application:,,,/Assets/logo.png" Width="60" Height="60" RenderOptions.BitmapScalingMode="HighQuality" />
                     </Border>
                 </Grid>
-                <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,4,0,0">
+                <StackPanel x:Name="PercentBlock" Grid.Row="1" HorizontalAlignment="Center" Margin="0,4,0,0" Opacity="0">
                     <TextBlock x:Name="PercentText" Text="0%" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" />
                     <TextBlock x:Name="PercentSub" Text="{loc:Tr '0 / 6 alan kontrol edildi'}" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,2,0,0" />
                 </StackPanel>
             </Grid>
 
             <!-- Right: found on your PC -->
-            <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="18,0,0,0" MaxWidth="280" HorizontalAlignment="Right">
+            <StackPanel x:Name="RightPanel" Grid.Column="2" VerticalAlignment="Center" Margin="18,0,0,0" MaxWidth="280" HorizontalAlignment="Right" Opacity="0">
                 <TextBlock Text="{loc:Tr BU BİLGİSAYARDA BULUNDU}" Style="{StaticResource SectionLabel}" Margin="4,0,0,10" TextWrapping="Wrap" />
                 <StackPanel x:Name="FoundList" />
             </StackPanel>

@@ -8,24 +8,23 @@ Astra Tweak is a lightweight Windows optimization app built with .NET 8 and WPF.
 
 ## Features
 
-- **Smart Optimize** - analyzes the system, asks for confirmation, creates a backup, applies real tweaks, and shows a staged progress screen.
-- **Real system tweaks** - power plan, timer/latency settings, network, services, startup apps, cleanup, GPU-related options, and more.
-- **Astra Performance power plan** - clones the currently active plan settings and activates it as `Astra Performance`.
-- **Backup & restore** - creates a restore point/backup before important changes.
-- **Post-optimize verification** - checks that key settings are still in place after reboot.
-- **Cleanup** - scans and removes safe temp/update leftovers (files in use are skipped).
-- **Startup manager** - lists startup apps with impact labels.
-- **No bloat** - no third-party UI libraries, single-file publish, local-only app.
-- **Admin-aware** - runs as administrator when system changes are needed.
+- **Smart Optimization page** - animated analysis screen with live progress; checks 6 areas and applies everything in one click.
+- **Fine Tuning** - 23 on/off tweaks (game & performance, privacy, appearance). Each toggle applies immediately and turning it off restores the Windows default.
+- **Astra Performance power plan** - creates/activates a gaming power plan with every value from the reference preset (CPU 100%, boost aggressive, PCIe/USB/disk never sleep, etc.).
+- **One-click Optimize** - restore point, services, registry, BCD, MSI mode, visual effects, OneDrive removal and Windows Update pause exactly as specified; full revert from the saved state file.
+- **Fixes page** - one-click repairs for common issues after tweaks (network, update, store, search, audio, printer, explorer, revert all).
+- **Auto update** - checks GitHub Releases on startup and downloads + SHA-256 verifies the installer in-app.
+- **AMOLED dark theme**, TR/EN language switch, hardware acceleration toggle, backup/restore, cleanup, startup manager, GPU page.
 
-## What Smart Optimize applies
+## What Optimize applies
 
-- Applies the bundled optimization/game-pack settings.
-- Sets the highest supported monitor refresh rate (when available).
-- Disables fullscreen optimizations (global FSE behavior setting).
-- Sets `Win32PrioritySeparation` to `0x26`.
-- Creates/activates the `Astra Performance` power plan based on the active plan.
-- Removes forced `useplatformclock` when present (TSC timer path).
+- Creates a restore point (fails soft if System Protection is off).
+- Reverts any previous mode first, then disables 50 services and sets 19 to manual.
+- Writes the full 84-entry registry set (multimedia, GPU/DirectX, CPU/power, Explorer, NVIDIA, Game DVR/Game Bar, TCP).
+- BCD settings (skipped when BitLocker is on/unknown), MSI mode for PCI display/net/USB.
+- Visual effects, Explorer restart, OneDrive removal, Windows Update pause.
+- Configures the **Astra Performance** power plan.
+- Everything is saved to `%ProgramData%\AstraTweak\optimize-state.json` so "Revert" restores the previous state.
 
 Some changes require a restart.
 

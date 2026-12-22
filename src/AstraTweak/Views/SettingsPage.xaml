@@ -157,7 +157,7 @@
                                 <Border Style="{StaticResource Kbd}" HorizontalAlignment="Right"><TextBlock Text="Ctrl 1" Style="{StaticResource KbdText}" /></Border>
                             </Grid>
                             <Grid Margin="0,12,0,0">
-                                <TextBlock Text="{loc:Tr Oyun &amp; Performans}" Style="{StaticResource Small}" />
+                                <TextBlock Text="{loc:Tr İnce Ayarlar}" Style="{StaticResource Small}" />
                                 <Border Style="{StaticResource Kbd}" HorizontalAlignment="Right"><TextBlock Text="Ctrl 2" Style="{StaticResource KbdText}" /></Border>
                             </Grid>
                             <Grid Margin="0,12,0,0">

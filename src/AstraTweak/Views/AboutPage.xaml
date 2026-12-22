@@ -4,84 +4,142 @@
              xmlns:loc="clr-namespace:AstraTweak.Services"
              xmlns:controls="clr-namespace:AstraTweak.Controls">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,16,30,30">
-        <StackPanel MaxWidth="760" HorizontalAlignment="Center" Margin="0,20,0,0">
-            <controls:GlassCard Style="{StaticResource Card}" Padding="36,34">
-                <StackPanel HorizontalAlignment="Center">
-                    <Rectangle Width="84" Height="78" Fill="{DynamicResource TextPrimary}" HorizontalAlignment="Center">
-                        <Rectangle.OpacityMask>
-                            <ImageBrush ImageSource="pack://application:,,,/Assets/logo.png" Stretch="Uniform" />
-                        </Rectangle.OpacityMask>
-                    </Rectangle>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
-                        <TextBlock Text="Astra" FontSize="30" FontWeight="Bold" />
-                        <TextBlock Text="Tweak" FontSize="30" FontWeight="SemiBold" Margin="8,0,0,0"
-                                   Foreground="{DynamicResource TextSecondary}" />
+        <StackPanel MaxWidth="860" HorizontalAlignment="Center" Margin="0,18,0,0">
+
+            <!-- Hero -->
+            <controls:GlassCard Style="{StaticResource Card}" Padding="30,28">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Width="86" Height="86" CornerRadius="22" Background="{StaticResource IconTileBg}"
+                            BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" VerticalAlignment="Center">
+                        <Image Source="pack://application:,,,/Assets/logo.png" Width="56" Height="56" RenderOptions.BitmapScalingMode="HighQuality" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Margin="20,0,16,0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Astra" FontSize="28" FontWeight="Bold" />
+                            <TextBlock Text="Tweak" FontSize="28" FontWeight="SemiBold" Margin="8,0,0,0"
+                                       Foreground="{DynamicResource TextSecondary}" />
+                            <Border Style="{StaticResource Chip}" Background="{StaticResource RecommendBg}" Margin="10,8,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="VersionBadge" Text="v2.0.0" Style="{StaticResource ChipText}"
+                                           Foreground="{StaticResource AccentText}" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Text="{loc:Tr 'Windows ayarlarını tek yerden yöneten, her değişiklikte yedek alan ve istediğin an geri alabilen hafif bir optimizasyon aracı.'}" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
-                        <Border Style="{StaticResource Chip}" Background="{StaticResource ChipNeutralBg}">
-                            <TextBlock x:Name="VersionBadge" Text="v1.0.0" Style="{StaticResource ChipText}"
-                                       Foreground="{StaticResource ChipNeutralFg}" />
-                        </Border>
-                        <Border Style="{StaticResource Chip}" Background="{StaticResource ChipNeutralBg}" Margin="8,0,0,0">
-                            <TextBlock Text="{loc:Tr Yerel sürüm}" Style="{StaticResource ChipText}"
-                                       Foreground="{StaticResource ChipNeutralFg}" />
-                        </Border>
-                    </StackPanel>
-                    <TextBlock Style="{StaticResource Small}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="500"
-                               Margin="0,18,0,0"
-                               Text="{loc:Tr 'Astra Tweak; Windows ayarlarını tek yerden yöneten, her değişiklikte yedek alan ve performans kazancını ölçmeye odaklanan hafif bir optimizasyon aracıdır.'}" />
 
-                    <Border Height="1" Background="{DynamicResource SeparatorBrush}" Margin="0,26,0,0" />
-
-                    <Grid Margin="0,20,0,0" MaxWidth="500">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <TextBlock Text="{loc:Tr Sürüm}" Style="{StaticResource Small}" />
-                        <TextBlock x:Name="VersionValue" Grid.Column="1" Text="1.0.0" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" />
-                        <TextBlock Grid.Row="1" Text="{loc:Tr Derleme}" Style="{StaticResource Small}" Margin="0,11,0,0" />
-                        <TextBlock x:Name="BuildValue" Grid.Row="1" Grid.Column="1" Text="-" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" Margin="0,11,0,0" />
-                        <TextBlock Grid.Row="2" Text="{loc:Tr Motor}" Style="{StaticResource Small}" Margin="0,11,0,0" />
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text=".NET 8 / WPF" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" Margin="0,11,0,0" />
-                        <TextBlock Grid.Row="3" Text="{loc:Tr Platform}" Style="{StaticResource Small}" Margin="0,11,0,0" />
-                        <TextBlock Grid.Row="3" Grid.Column="1" Text="Windows 10 / 11 (64-bit)" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" Margin="0,11,0,0" />
-                        <TextBlock Grid.Row="4" Text="{loc:Tr Arayüz dili}" Style="{StaticResource Small}" Margin="0,11,0,0" />
-                        <TextBlock x:Name="LangValue" Grid.Row="4" Grid.Column="1" Text="Türkçe" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" Margin="0,11,0,0" />
-                        <TextBlock Grid.Row="5" Text="{loc:Tr Geliştirici}" Style="{StaticResource Small}" Margin="0,11,0,0" />
-                        <TextBlock Grid.Row="5" Grid.Column="1" Text="57" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" Margin="0,11,0,0" />
-                    </Grid>
-
-                    <WrapPanel HorizontalAlignment="Center" Margin="0,26,0,0">
-                        <Button Style="{StaticResource PrimaryButton}" Click="OnCopyDiagClick" Margin="0,0,8,8">
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <Button Style="{StaticResource PrimaryButton}" Click="OnWebsiteClick" Padding="18,10">
                             <StackPanel Orientation="Horizontal">
-                                <Path Data="{StaticResource IcoCopy}" Style="{StaticResource Icon}" Width="14" Height="14" VerticalAlignment="Center" />
-                                <TextBlock Text="{loc:Tr Tanılama bilgisini kopyala}" Margin="9,0,0,0" VerticalAlignment="Center" />
+                                <Path Data="{StaticResource IcoGlobe}" Style="{StaticResource Icon}" Width="14" Height="14" VerticalAlignment="Center" />
+                                <TextBlock Text="{loc:Tr Web sitesi}" Margin="9,0,0,0" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource SecondaryButton}" Click="OnWebsiteClick" Margin="0,0,8,8">
-                            <TextBlock Text="astraproject.pages.dev" />
-                        </Button>
-                        <Button Style="{StaticResource SecondaryButton}" Click="OnLicenseClick" Margin="0,0,8,8">
-                            <TextBlock Text="{loc:Tr Lisans}" />
-                        </Button>
-                        <Button Style="{StaticResource SecondaryButton}" Click="OnPrivacyClick" Margin="0,0,8,8">
-                            <TextBlock Text="{loc:Tr Gizlilik}" />
-                        </Button>
-                    </WrapPanel>
-                </StackPanel>
+                        <TextBlock Text="astraproject.pages.dev" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,6,0,0" />
+                    </StackPanel>
+                </Grid>
             </controls:GlassCard>
 
+            <!-- Highlights -->
+            <UniformGrid Columns="3" Margin="0,14,0,0">
+                <controls:GlassCard Style="{StaticResource CardTight}" Margin="0,0,12,0">
+                    <StackPanel>
+                        <Border Style="{StaticResource IconTileSmall}" HorizontalAlignment="Left">
+                            <Path Data="{StaticResource IcoHistory}" Style="{StaticResource IconAccent}" Width="14" Height="14" />
+                        </Border>
+                        <TextBlock Text="{loc:Tr Yedekli}" Style="{StaticResource CardTitle}" Margin="0,12,0,0" />
+                        <TextBlock Text="{loc:Tr 'Her işlemden önce otomatik yedek alınır; tek tıkla geri dönülür.'}" Style="{StaticResource Small}" Margin="0,5,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </controls:GlassCard>
+                <controls:GlassCard Style="{StaticResource CardTight}" Margin="0,0,12,0">
+                    <StackPanel>
+                        <Border Style="{StaticResource IconTileSmall}" HorizontalAlignment="Left">
+                            <Path Data="{StaticResource IcoShield}" Style="{StaticResource IconAccent}" Width="14" Height="14" />
+                        </Border>
+                        <TextBlock Text="{loc:Tr Güvenli}" Style="{StaticResource CardTitle}" Margin="0,12,0,0" />
+                        <TextBlock Text="{loc:Tr 'Her ayar aç/kapa; kapatınca Windows varsayılanına döner.'}" Style="{StaticResource Small}" Margin="0,5,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </controls:GlassCard>
+                <controls:GlassCard Style="{StaticResource CardTight}">
+                    <StackPanel>
+                        <Border Style="{StaticResource IconTileSmall}" HorizontalAlignment="Left">
+                            <Path Data="{StaticResource IcoLock}" Style="{StaticResource IconAccent}" Width="14" Height="14" />
+                        </Border>
+                        <TextBlock Text="{loc:Tr Yerel}" Style="{StaticResource CardTitle}" Margin="0,12,0,0" />
+                        <TextBlock Text="{loc:Tr 'Veriler bu bilgisayarda kalır; telemetri gönderilmez.'}" Style="{StaticResource Small}" Margin="0,5,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </controls:GlassCard>
+            </UniformGrid>
+
+            <!-- System / build info -->
+            <controls:GlassCard Style="{StaticResource Card}" Margin="0,14,0,0" Padding="24,20">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="24" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="{loc:Tr Sürüm}" Style="{StaticResource Small}" />
+                            <TextBlock x:Name="VersionValue" Text="2.0.0" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Border Height="1" Background="{DynamicResource SeparatorBrush}" Margin="0,0,0,10" />
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="{loc:Tr Derleme}" Style="{StaticResource Small}" />
+                            <TextBlock x:Name="BuildValue" Text="-" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Border Height="1" Background="{DynamicResource SeparatorBrush}" Margin="0,0,0,10" />
+                        <Grid>
+                            <TextBlock Text="{loc:Tr Motor}" Style="{StaticResource Small}" />
+                            <TextBlock Text=".NET 8 / WPF" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                        </Grid>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="{loc:Tr Platform}" Style="{StaticResource Small}" />
+                            <TextBlock Text="Windows 10 / 11 (64-bit)" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Border Height="1" Background="{DynamicResource SeparatorBrush}" Margin="0,0,0,10" />
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="{loc:Tr Arayüz dili}" Style="{StaticResource Small}" />
+                            <TextBlock x:Name="LangValue" Text="Türkçe" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Border Height="1" Background="{DynamicResource SeparatorBrush}" Margin="0,0,0,10" />
+                        <Grid>
+                            <TextBlock Text="{loc:Tr Geliştirici}" Style="{StaticResource Small}" />
+                            <TextBlock Text="57" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </controls:GlassCard>
+
+            <!-- Actions -->
+            <WrapPanel HorizontalAlignment="Center" Margin="0,18,0,0">
+                <Button Style="{StaticResource SecondaryButton}" Click="OnCopyDiagClick" Margin="0,0,8,8">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IcoCopy}" Style="{StaticResource Icon}" Width="14" Height="14" VerticalAlignment="Center" />
+                        <TextBlock Text="{loc:Tr Tanılama bilgisini kopyala}" Margin="9,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SecondaryButton}" Click="OnLicenseClick" Margin="0,0,8,8">
+                    <TextBlock Text="{loc:Tr Lisans}" />
+                </Button>
+                <Button Style="{StaticResource SecondaryButton}" Click="OnPrivacyClick" Margin="0,0,8,8">
+                    <TextBlock Text="{loc:Tr Gizlilik}" />
+                </Button>
+            </WrapPanel>
+
             <TextBlock Text="{loc:Tr '© 2026 Astra. Tüm hakları saklıdır.'}" Style="{StaticResource Caption}"
-                       HorizontalAlignment="Center" Margin="0,18,0,0" />
+                       HorizontalAlignment="Center" Margin="0,14,0,0" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

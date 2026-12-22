@@ -20,7 +20,7 @@ public partial class MainWindow : Window
     private static readonly Dictionary<string, PageInfo> Pages = new()
     {
         ["overview"] = new("Genel Bakış", "Genel"),
-        ["performance"] = new("Oyun & Performans", "Optimizasyon"),
+        ["performance"] = new("İnce Ayarlar", "Optimizasyon"),
         ["smart"] = new("Akıllı Optimizasyon", "Optimizasyon"),
         ["startup"] = new("Başlangıç", "Optimizasyon"),
         ["backup"] = new("Geri Yükleme Noktası", "Optimizasyon"),
@@ -38,7 +38,7 @@ public partial class MainWindow : Window
             "Sistemini tek panelden izle, güvenli ayarlarla gecikmeyi azalt ve her değişiklikten önce otomatik yedek al."),
         ("Genel Bakış",
             "Canlı CPU, RAM, ağ ve disk metriklerini gör; sistem skorunu izle ve hızlı işlemleri kullan."),
-        ("Oyun & Performans",
+        ("İnce Ayarlar",
             "19 ince ayarı tek tek seç veya hazır profil uygula. Seçimlerin otomatik kaydedilir."),
         ("Başlangıç",
             "Açılışta çalışan programları kapat; yedekleri görüntüle, geri yükle veya sil."),
@@ -344,7 +344,7 @@ public partial class MainWindow : Window
             });
 
         AddPage("Genel Bakış", "Genel", "overview", "Ctrl 1", "IcoGrid");
-        AddPage("Oyun & Performans", "Optimizasyon", "performance", "Ctrl 2", "IcoGauge");
+        AddPage("İnce Ayarlar", "Optimizasyon", "performance", "Ctrl 2", "IcoLayout");
         AddPage("Akıllı Optimizasyon", "Optimizasyon", "smart", "", "IcoZap");
         AddPage("Başlangıç", "Optimizasyon", "startup", "Ctrl 3", "IcoRocket");
         AddPage("Yedek & Geri Yükle", "Optimizasyon", "backup", "Ctrl 4", "IcoHistory");

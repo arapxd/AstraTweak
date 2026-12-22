@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using AstraTweak.Services;
 
@@ -16,10 +17,13 @@ public partial class SmartPage : UserControl
 
     private readonly List<Border> _checkDots = new();
     private readonly List<TextBlock> _checkMarks = new();
+    private readonly List<Grid> _checkRows = new();
+    private readonly List<Border> _foundCards = new();
     private bool _running;
+    private bool _started;
     private double _shown;
     private double _target;
-    private int _stageIndex;
+    private int _revealedCards;
     private DispatcherTimer? _ramp;
 
     public SmartPage(MainWindow shell)
@@ -28,16 +32,17 @@ public partial class SmartPage : UserControl
         _shell = shell;
         BuildCheckList();
         BuildFoundList();
-        Orbit.Active = true;
+        Orbit.Active = false;
         Orbit.Spin = true;
-        Loaded += (_, _) => { Orbit.SyncNow(); };
+        Loaded += (_, _) => Orbit.SyncNow();
     }
 
     private void BuildCheckList()
     {
         for (var i = 0; i < _checks.Length; i++)
         {
-            var row = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+            var row = new Grid { Margin = new Thickness(0, 0, 0, 10), Opacity = 0 };
+            row.RenderTransform = new TranslateTransform(-10, 0);
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) });
@@ -58,6 +63,7 @@ public partial class SmartPage : UserControl
             dot.Child = glyph;
             _checkDots.Add(dot);
             _checkMarks.Add(glyph);
+            _checkRows.Add(row);
 
             var title = new TextBlock
             {
@@ -89,13 +95,16 @@ public partial class SmartPage : UserControl
                 Background = (Brush)(TryFindResource("BgCard") ?? Brushes.Black),
                 BorderBrush = (Brush)(TryFindResource("BorderSubtle") ?? Brushes.Gray),
                 BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12),
-                Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 10)
+                Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 10),
+                Opacity = 0
             };
+            border.RenderTransform = new TranslateTransform(10, 0);
             var sp = new StackPanel();
             sp.Children.Add(new TextBlock { Text = label, FontSize = 11, Foreground = (Brush)(TryFindResource("TextTertiary") ?? Brushes.Gray) });
             sp.Children.Add(new TextBlock { Text = value, FontSize = 13, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = (Brush)(TryFindResource("TextPrimary") ?? Brushes.White), Margin = new Thickness(0, 3, 0, 0) });
             border.Child = sp;
             FoundList.Children.Add(border);
+            _foundCards.Add(border);
         }
 
         Row(Loc.T("Depolama"), "…");
@@ -132,18 +141,57 @@ public partial class SmartPage : UserControl
         catch { }
     }
 
+    private static void FadeIn(UIElement element, double xFrom = 0)
+    {
+        element.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(280))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        });
+        if (element.RenderTransform is TranslateTransform tt)
+        {
+            tt.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(xFrom, 0, TimeSpan.FromMilliseconds(300))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
+        }
+    }
+
+    private void RevealLeft(int count)
+    {
+        for (var i = 0; i < _checkRows.Count; i++)
+        {
+            if (i >= count) break;
+            if (_checkRows[i].Opacity < 0.5)
+            {
+                var tt = (TranslateTransform)_checkRows[i].RenderTransform;
+                tt.X = -10;
+                FadeIn(_checkRows[i], -10);
+            }
+        }
+    }
+
+    private void RevealRight(int count)
+    {
+        for (var i = _revealedCards; i < count && i < _foundCards.Count; i++)
+        {
+            FadeIn(_foundCards[i], 10);
+        }
+        if (count > _revealedCards) _revealedCards = Math.Min(count, _foundCards.Count);
+    }
+
     private void MarkStage(int index)
     {
-        _stageIndex = index;
         for (var i = 0; i < _checkMarks.Count; i++)
         {
             var done = i < index;
             _checkMarks[i].Text = done ? "✓" : (i == index ? "…" : "");
-            if (_checkDots[i].Background is SolidColorBrush || _checkDots[i].Background is Brush)
-                _checkDots[i].Background = (Brush)(TryFindResource(done ? "BgActive" : "BgInput") ?? Brushes.Black);
+            _checkDots[i].Background = (Brush)(TryFindResource(done ? "BgActive" : "BgInput") ?? Brushes.Black);
             _checkMarks[i].Foreground = (Brush)(TryFindResource(done ? "GreenDot" : "TextTertiary") ?? Brushes.Gray);
         }
         Orbit.CompletedNodes = index;
+        // items reveal as they get checked (index+1 while active, capped at 6)
+        RevealLeft(Math.Min(6, index + 1));
+        if (index >= 6) RevealLeft(6);
     }
 
     private void OnRunClick(object sender, RoutedEventArgs e)
@@ -152,8 +200,24 @@ public partial class SmartPage : UserControl
         _running = true;
         RunBtn.IsEnabled = false;
         RunBtnText.Text = Loc.T("Optimize ediliyor...");
+        if (!_started)
+        {
+            _started = true;
+            Orbit.Active = true;
+            FadeIn(LeftPanel, -10);
+            FadeIn(RightPanel, 10);
+            FadeIn(PercentBlock);
+            // reset any partial reveals
+            foreach (var r in _checkRows) { r.Opacity = 0; r.BeginAnimation(OpacityProperty, null); }
+            foreach (var c in _foundCards) { c.Opacity = 0; c.BeginAnimation(OpacityProperty, null); }
+            _revealedCards = 0;
+        }
+        Headline.Text = Loc.T("Analiz ediliyor ve optimize ediliyor");
+        Subline.Text = Loc.T("6 alan kontrol edilir, ardından optimize edilir.");
+        StageText.Text = "";
         MarkStage(0);
-        _target = 4; _shown = 0;
+        _target = 3;
+        _shown = 0;
         StartRamp();
         _ = RunAsync();
     }
@@ -191,6 +255,7 @@ public partial class SmartPage : UserControl
             {
                 MarkStage(6);
                 _target = 100;
+                RevealRight(5);
                 Headline.Text = Loc.T("Optimizasyon tamamlandı");
                 Subline.Text = result.Message + " — " + OptimizeService.RestorePointMessage;
                 StageText.Text = result.Message;
@@ -225,6 +290,12 @@ public partial class SmartPage : UserControl
             Orbit.Progress = _shown;
             var areas = Math.Min(6, (int)Math.Round(_shown / 100.0 * 6));
             PercentSub.Text = Loc.F("{0} / 6 alan kontrol edildi", areas);
+            // right side cards appear gradually with progress
+            if (_shown > 0)
+            {
+                var cards = Math.Min(_foundCards.Count, (int)Math.Floor((_shown / 100.0) * (_foundCards.Count + 0.99)));
+                if (cards > _revealedCards) RevealRight(cards);
+            }
             if (_shown >= 100 && _target >= 100 && !_running) _ramp?.Stop();
         };
         _ramp.Start();
