@@ -21,12 +21,11 @@ public partial class MainWindow : Window
     {
         ["overview"] = new("Genel Bakış", "Genel"),
         ["performance"] = new("Oyun & Performans", "Optimizasyon"),
+        ["smart"] = new("Akıllı Optimizasyon", "Optimizasyon"),
         ["startup"] = new("Başlangıç", "Optimizasyon"),
         ["backup"] = new("Geri Yükleme Noktası", "Optimizasyon"),
         ["cleanup"] = new("Temizlik", "Optimizasyon"),
         ["gpu"] = new("Ekran Kartı", "Optimizasyon"),
-        ["network"] = new("Ağ", "Optimizasyon"),
-        ["services"] = new("Hizmetler", "Optimizasyon"),
         ["fix"] = new("Düzeltmeler", "Optimizasyon"),
         ["update"] = new("Güncelleme", "Uygulama"),
         ["settings"] = new("Ayarlar", "Uygulama"),
@@ -68,7 +67,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         StartParticles();
-        Waves.Animate = App.Current.Settings.Animations;
+        Waves.Animate = App.Current.Settings.Animations && App.Current.Settings.HardwareAcceleration;
 
         ApplyCompact();
         BuildPalette();
@@ -112,10 +111,7 @@ public partial class MainWindow : Window
                 _pageCache["performance"] = CreatePage("performance");
         }));
 
-        if (App.Current.Settings.TourSeen) return;
-        App.Current.Settings.TourSeen = true;
-        App.Current.SaveSettings();
-        StartTour();
+
     }
 
     private async Task CheckUpdateAutoAsync()
@@ -214,12 +210,11 @@ public partial class MainWindow : Window
     {
         "overview" => new OverviewPage(this),
         "performance" => new PerformancePage(this),
+        "smart" => new SmartPage(this),
         "startup" => new StartupPage(this),
         "backup" => new BackupPage(this),
         "cleanup" => new CleanupPage(this),
         "gpu" => new GpuPage(this),
-        "network" => new NetworkPage(this),
-        "services" => new ServicesPage(this),
         "fix" => new FixPage(this),
         "update" => new UpdatePage(this),
         "settings" => new SettingsPage(this),
@@ -240,7 +235,7 @@ public partial class MainWindow : Window
         PageHost.LayoutTransform = Transform.Identity;
     }
 
-    public void ApplyMotion() => Waves.Animate = App.Current.Settings.Animations;
+    public void ApplyMotion() => Waves.Animate = App.Current.Settings.Animations && App.Current.Settings.HardwareAcceleration;
 
     // ---------------------------------------------------------------- metrics
 
@@ -283,6 +278,7 @@ public partial class MainWindow : Window
         }
 
         TopCpu.Text = $"{s.Cpu:0}%";
+        TopGpu.Text = $"{s.Gpu:0}%";
         TopRam.Text = $"{s.Ram:0}%";
         TopDisk.Text = $"{s.Disk:0}%";
         LiveText.Text = Loc.T("Canlı");
@@ -349,13 +345,12 @@ public partial class MainWindow : Window
 
         AddPage("Genel Bakış", "Genel", "overview", "Ctrl 1", "IcoGrid");
         AddPage("Oyun & Performans", "Optimizasyon", "performance", "Ctrl 2", "IcoGauge");
+        AddPage("Akıllı Optimizasyon", "Optimizasyon", "smart", "", "IcoZap");
         AddPage("Başlangıç", "Optimizasyon", "startup", "Ctrl 3", "IcoRocket");
         AddPage("Yedek & Geri Yükle", "Optimizasyon", "backup", "Ctrl 4", "IcoHistory");
         AddPage("Temizlik", "Optimizasyon", "cleanup", "Ctrl 9", "IcoTrash");
         AddPage("Ekran Kartı", "Optimizasyon", "gpu", "Ctrl 0", "IcoMonitor");
-        AddPage("Ağ", "Optimizasyon", "network", "Ctrl 5", "IcoGlobe");
         AddPage("Düzeltmeler", "Optimizasyon", "fix", "", "IcoShield");
-        AddPage("Hizmetler", "Optimizasyon", "services", "Ctrl 6", "IcoActivity");
         AddPage("Güncelleme", "Uygulama", "update", "", "IcoDownload");
         AddPage("Ayarlar", "Uygulama", "settings", "Ctrl 7", "IcoSettings");
         AddPage("Hakkında", "Uygulama", "about", "Ctrl 8", "IcoInfo");
@@ -364,7 +359,6 @@ public partial class MainWindow : Window
         AddAction("Geçici dosyaları temizle", "IcoTrash", "cleanup");
         AddAction("Sorun düzelt", "IcoShield", "fix");
         AddAction("Güncellemeyi kontrol et", "IcoDownload", "update");
-        AddAction("Tanıtım turunu başlat", "IcoCompass", "tour");
         AddAction("Kompakt görünümü aç/kapat", "IcoLayout", "compact");
         AddAction("Temayı değiştir", "IcoSun", "theme");
         AddAction("Dili değiştir (TR/EN)", "IcoLang", "language");
@@ -731,8 +725,8 @@ public partial class MainWindow : Window
         if (PaletteLayer.Visibility != Visibility.Visible &&
             Keyboard.Modifiers == ModifierKeys.Control && digit is >= 0 and <= 9)
         {
-            // Ctrl 1-8 pages, Ctrl 9 cleanup, Ctrl 0 GPU (matches the palette hints)
-            var keys = new[] { "gpu", "overview", "performance", "startup", "backup", "network", "services", "settings", "about", "cleanup" };
+            // Ctrl 1-8 pages, Ctrl 9 cleanup, Ctrl 0 GPU
+            var keys = new[] { "gpu", "overview", "performance", "startup", "backup", "fix", "update", "settings", "about", "cleanup" };
             Navigate(keys[digit]);
             e.Handled = true;
             return;
@@ -844,6 +838,25 @@ public partial class MainWindow : Window
         var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
         var preference = 2;
         DwmSetWindowAttribute(handle, 33, ref preference, sizeof(int));
+        // Soft dark system shadow around the window
+        try
+        {
+            var margins = new MARGINS { cxLeftWidth = 1, cxRightWidth = 1, cyTopHeight = 1, cyBottomHeight = 1 };
+            DwmExtendFrameIntoClientArea(handle, ref margins);
+        }
+        catch { }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MARGINS { public int cxLeftWidth; public int cxRightWidth; public int cyTopHeight; public int cyBottomHeight; }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref MARGINS margins);
+
+    private void OnWebsiteClick(object sender, MouseButtonEventArgs e)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://astraproject.pages.dev/") { UseShellExecute = true }); }
+        catch { }
     }
 
     [DllImport("dwmapi.dll")]
@@ -1052,7 +1065,6 @@ public partial class MainWindow : Window
             return (Button)System.Windows.Markup.XamlReader.Parse(xaml);
         }
 
-        AstraTweak.Services.BackupInfo? preBackup = null;
         var footer = new StackPanel { Visibility = Visibility.Collapsed };
         footer.Children.Add(new Border { Height = 1, Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1F, 0x21, 0x24)), Margin = new Thickness(0, 26, 0, 0) });
         var buttonRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
@@ -1089,13 +1101,12 @@ public partial class MainWindow : Window
         laterBtn.Click += (_, _) => CloseOverlay();
         restoreBtn.Click += async (_, _) =>
         {
-            if (preBackup is null) { ShowToast(Loc.T("Geri alınacak yedek bulunamadı.")); return; }
-            var ok = await ConfirmAsync(Loc.T("Geri al"), Loc.T("Optimize öncesi yedek geri yüklenecek. Devam edilsin mi?"), Loc.T("Geri al"));
+            var ok = await ConfirmAsync(Loc.T("Geri al"), Loc.T("Oyun modu ile yapılan tüm değişiklikler geri alınacak. Devam edilsin mi?"), Loc.T("Geri al"));
             if (!ok) return;
             try
             {
-                var r = await Task.Run(() => BackupService.Restore(preBackup.FilePath));
-                ShowToast(Loc.F("Geri yüklendi: {0} değer.", r.Applied));
+                var r = await Task.Run(() => OptimizeService.Revert());
+                ShowToast(r.Message, error: !r.Ok);
                 CloseOverlay();
             }
             catch (Exception ex) { ShowToast(ex.Message); }
@@ -1186,47 +1197,35 @@ public partial class MainWindow : Window
             SetProgress(16, Loc.T("Sistem değerleri okunuyor")); await Task.Delay(600);
             SetProgress(30, Loc.T("Ağ ve gecikme ayarları kontrol ediliyor")); await Task.Delay(700);
             SetProgress(42, Loc.T("Seçili ayarlar hazırlanıyor"));
-            _ = await Task.Run(AnalyzeSystem);
-            await Task.Delay(700);
             MarkStep(0, false, true);
 
             MarkStep(1, true, false);
             SetProgress(52, Loc.T("Mevcut sistem değerleri kaydediliyor"));
-            try { preBackup = await Task.Run(() => BackupService.Create("before-apply")); } catch { }
-            await Task.Delay(500);
+            await Task.Delay(400);
             MarkStep(1, false, true);
 
             MarkStep(2, true, false);
-            SetProgress(72, Loc.T("Seçili ayarlar sisteme yazılıyor")); await Task.Delay(500);
-            var profile = App.Current.Settings.Profile == "auto" ? SystemInfo.ProfileKey : App.Current.Settings.Profile;
-            var pack = await Task.Run(() => TweakEngine.ApplyLicanyGamePack(profile));
-            var hz = await Task.Run(() => TweakEngine.SetMaxRefreshRate());
-            var smooth = await Task.Run(() => TweakEngine.ApplySmoothnessPack());
-            // Apply the OS-profile tweaks: Win11-only items only on Windows 11 + Win11 profile.
-            if (profile == "win11" && TweakEngine.IsWindows11)
-            {
-                foreach (var id in new[] { "classic-context-menu", "disable-widgets", "disable-chat", "copilot-disable" })
-                    await Task.Run(() => TweakEngine.Apply(id, true));
-            }
-            AppLog.Write($"Optimize applied, profile={profile}, win11={TweakEngine.IsWindows11}");
-            await Task.Delay(500);
+            SetProgress(72, Loc.T("Seçili ayarlar sisteme yazılıyor")); await Task.Delay(400);
+            var progress = new Progress<string>(msg => SetProgress(80, msg));
+            var optResult = await Task.Run(() => OptimizeService.Optimize(progress));
+            if (!optResult.Ok)
+                AppLog.Write("Optimize failed: " + optResult.Message);
+            await Task.Delay(400);
             MarkStep(2, false, true);
 
             MarkStep(3, true, false);
-            SetProgress(92, Loc.T("Uygulanan değerler tekrar okunuyor")); await Task.Delay(600);
+            SetProgress(92, Loc.T("Uygulanan değerler tekrar okunuyor")); await Task.Delay(500);
             MarkStep(3, false, true);
             SetProgress(100, Loc.T("Bütün işlemler tamamlandı"));
 
-            App.Current.Settings.PendingVerify = DateTime.UtcNow.ToString("o");
             App.Current.SaveSettings();
+            AppLog.Write("Optimize finished: " + optResult.Message);
 
             title.Text = Loc.T("Optimizasyon tamamlandı");
             subtitle.Text = Loc.T("Değişikliklerin tamamı için bilgisayarı yeniden başlat. Zamanlayıcı ve GPU ayarları yeniden başlatmadan sonra devreye girer.");
             iconGlyph.Text = "✓";
             footer.Visibility = Visibility.Visible;
-            if (!pack.Ok) ShowToast(Loc.T("Paket uygulanamadı: ") + pack.Message);
-            else if (hz.ok) ShowToast(Loc.F("Monitör yenileme hızı: {0}", hz.message));
-            else ShowToast(smooth.Message);
+            ShowToast(optResult.Message, error: !optResult.Ok);
         }
         catch (Exception ex)
         {
@@ -1237,89 +1236,6 @@ public partial class MainWindow : Window
             ShowToast(ex.Message);
         }
     }
-
-    private sealed record SystemFacts(bool IsAdmin, long RamGb, string PowerPlan, bool TimerActive, bool ThrottlingDisabled, bool NagleLowLatency, int StartupCount, long TempBytes);
-
-    private static SystemFacts AnalyzeSystem()
-    {
-        long ramGb = 0;
-        try { ramGb = (long)(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1024 / 1024 / 1024); } catch { }
-
-        string plan = "";
-        try
-        {
-            var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powercfg","/getactivescheme"){ UseShellExecute=false, RedirectStandardOutput=true, CreateNoWindow=true });
-            if(p!=null){ plan = p.StandardOutput.ReadToEnd(); p.WaitForExit(5000); }
-        } catch { }
-
-        int startupCount = 0;
-        try { startupCount = StartupService.Read().Count(x=>x.Enabled); } catch { }
-        long tempBytes = 0;
-        try { var root = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp"); if(System.IO.Directory.Exists(root)) foreach(var f in System.IO.Directory.EnumerateFiles(root,"*",System.IO.SearchOption.TopDirectoryOnly)) { try { tempBytes += new System.IO.FileInfo(f).Length; } catch {} } } catch {}
-
-        bool isAdmin = false;
-        try { using var id = System.Security.Principal.WindowsIdentity.GetCurrent(); isAdmin = new System.Security.Principal.WindowsPrincipal(id).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator); } catch {}
-
-        return new SystemFacts(isAdmin, ramGb, plan, TweakEngine.TimerActive, TweakEngine.GetThrottlingDisabled(), TweakEngine.GetNagleEnabledLowLatency(), startupCount, tempBytes);
-    }
-
-    private static List<string> BuildPlan(SystemFacts f)
-    {
-        // Harmless (low risk), non-visual tweaks only. Visual/UI group excluded.
-        var visualIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "visual-fx" };
-        var plan = new List<string>();
-
-        foreach (var g in TweakCatalog.Build())
-        {
-            var isVisualGroup = g.Name.Contains("Görünüm", StringComparison.OrdinalIgnoreCase) || g.Name.Contains("Arayüz", StringComparison.OrdinalIgnoreCase);
-            if (isVisualGroup) continue;
-            foreach (var item in g.Items)
-            {
-                if (item.Risk == "high") continue;
-                if (visualIds.Contains(item.Id)) continue;
-                if (item.Risk == "med")
-                {
-                    if (item.Id is "memory-mgmt" or "sysmain" or "background-svc" or "low-latency" or "error-reporting" or "disable-sensors")
-                        plan.Add(item.Id);
-                    continue;
-                }
-                plan.Add(item.Id);
-            }
-        }
-
-        plan.Remove("cloudflare-dns");
-        plan.Remove("net-autotuning-off");
-        plan.Remove("net-qos-off");
-        plan.Remove("adapter-power-saving-off");
-        plan.Remove("timer-res");
-        plan.Remove("mem-clean");
-        plan.Remove("restore-point");
-        plan.Remove("msi-mode");
-
-        var p = (f.PowerPlan ?? "").ToLowerInvariant();
-        if (p.Contains("ultimate") || p.Contains("high performance") || p.Contains("yüksek") || p.Contains("nihai") || p.Contains("astra performance"))
-            plan.Remove("power-plan");
-        if (f.ThrottlingDisabled) plan.Remove("net-throttle");
-
-        return plan.Distinct().ToList();
-    }
-
-    private static string PrettyTweakName(string id) => id switch
-    {
-        "game-mode" => Loc.T("Oyun Modu"),
-        "net-throttle" => Loc.T("Ağ kısıtlamasını kaldır"),
-        "power-plan" => Loc.T("Astra Performance güç planı"),
-        "low-latency" => Loc.T("Düşük gecikme"),
-        "memory-mgmt" => Loc.T("Bellek yönetimi"),
-        "usb-power" => Loc.T("USB güç tasarrufu kapatma"),
-        "sticky-keys" => Loc.T("Yapışkan tuşlar kapatma"),
-        "mouse-accel" => Loc.T("Fare ivmesini kapatma"),
-        "background-svc" => Loc.T("Arka plan servislerini kısıtlama"),
-        "sysmain" => Loc.T("SysMain/Search ayarı"),
-        "visual-fx" => Loc.T("Görsel efekt optimizasyonu"),
-        "gpu-sched" => Loc.T("Donanım hızlandırmalı GPU zamanlaması"),
-        _ => id
-    };
 
     private void StartParticles()
     {

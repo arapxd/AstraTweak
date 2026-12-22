@@ -1,7 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
-using AstraTweak.Models;
 using AstraTweak.Services;
 
 namespace AstraTweak.Views;
@@ -62,9 +61,6 @@ public partial class FixPage : UserControl
         Run("netsh", "winsock reset");
         Run("netsh", "int ip reset");
         Run("ipconfig", "/flushdns");
-        Run("netsh", "interface ip set dns name=\"Wi-Fi\" source=dhcp");
-        Run("netsh", "interface ip set dns name=\"Ethernet\" source=dhcp");
-        // also try active adapter names
         foreach (var name in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
             .Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up
                         && n.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Loopback)
@@ -101,9 +97,7 @@ public partial class FixPage : UserControl
         Run("sc.exe", "start WSearch");
         Sc("config SysMain start= auto");
         Run("sc.exe", "start SysMain");
-        TweakEngine.Apply("search-cloud", false);
-        TweakEngine.Apply("disable-cortana", false);
-        return Loc.T("Windows Search, SysMain ve bulut arama varsayılana döndürüldü.");
+        return Loc.T("Windows Search ve SysMain etkinleştirildi.");
     });
 
     private void OnFixAudioClick(object sender, RoutedEventArgs e) => _ = RunFix(Loc.T("Ses"), () =>
@@ -122,86 +116,28 @@ public partial class FixPage : UserControl
 
     private void OnFixExplorerClick(object sender, RoutedEventArgs e) => _ = RunFix(Loc.T("Sağ tık / Explorer"), () =>
     {
-        // revert classic context menu tweak
-        try
-        {
-            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
-                @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}", writable: true);
-            // delete InprocServer32 subkey
-            try { key?.DeleteSubKeyTree("InprocServer32", false); } catch { }
-        }
-        catch { }
-        // also remove the CLSID key itself if empty-ish
-        try { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}", false); } catch { }
-        Run("cmd.exe", "/c taskkill /f /im explorer.exe & start explorer.exe");
+        TweakEngine.Apply("classic-context", false);
+        OptimizeService.RestartExplorer();
         return Loc.T("Sağ tık varsayılana alındı, Explorer yenilendi.");
     });
 
-    private void OnFixVisualClick(object sender, RoutedEventArgs e) => _ = RunFix(Loc.T("Görsel efektler"), () =>
+    private void OnFixAllTweaksClick(object sender, RoutedEventArgs e) => _ = RunFix(Loc.T("Tüm ayarlar"), () =>
     {
-        // restore defaults (off = false in our engine means default)
-        TweakEngine.Apply("visual-fx", false);
-        TweakEngine.Apply("disable-transparency", false);
-        TweakEngine.Apply("menu-delay", false);
-        TweakEngine.Apply("startup-delay", false);
-        return Loc.T("Görsel efektler, menü ve başlangıç gecikmesi varsayılana döndürüldü.");
+        var r = TweakEngine.TurnOffAll();
+        return r.Ok ? Loc.T("Tüm tweak ayarları kapatıldı.") : r.Message;
+    });
+
+    private void OnFixOptimizeRevertClick(object sender, RoutedEventArgs e) => _ = RunFix(Loc.T("Oyun modu"), () =>
+    {
+        var r = OptimizeService.Revert();
+        return r.Message;
     });
 
     private void OnGoBackupClick(object sender, RoutedEventArgs e) => _shell.Navigate("backup");
 
     private void OnRestartExplorerClick(object sender, RoutedEventArgs e) => _ = RunFix(Loc.T("Explorer"), () =>
     {
-        Run("cmd.exe", "/c taskkill /f /im explorer.exe & start explorer.exe");
+        OptimizeService.RestartExplorer();
         return Loc.T("Explorer yeniden başlatıldı.");
-    });
-
-    private void OnFixAllTweaksClick(object sender, RoutedEventArgs e)
-    {
-        // Capture ids on the UI thread because TweakCatalog.Build touches WPF resources.
-        var ids = TweakCatalog.Build().SelectMany(g => g.Items).Select(i => i.Id).ToList();
-        _ = RunFix(Loc.T("Tüm ayarlar"), () =>
-        {
-            int reverted = 0;
-            foreach (var id in ids)
-            {
-                var r = TweakEngine.Apply(id, false);
-                if (r.Ok) reverted++;
-            }
-            // Also revert Optimize pack writes that have no catalog id (BCD timer, priority,
-            // fullscreen/GPU, services, MSI, etc.).
-            TweakEngine.ResetSystemDefaults();
-            TweakEngine.ResetPowerDefaults();
-            TweakEngine.ResetGpuDefaults();
-            TweakEngine.ResetInputDefaults();
-            TweakEngine.ResetNetworkTweaks();
-            TweakEngine.ResetSecurityDefaults();
-            Run("cmd.exe", "/c taskkill /f /im explorer.exe & start explorer.exe");
-            return Loc.F("{0} ayar varsayılana döndürüldü. Yeniden başlatma önerilir.", reverted);
-        });
-    }
-
-    private void OnFixSecurityClick(object sender, RoutedEventArgs e) => _ = RunFix(Loc.T("Güvenlik"), () =>
-        TweakEngine.ResetSecurityDefaults().Message);
-
-    private void OnFixInputClick(object sender, RoutedEventArgs e) => _ = RunFix(Loc.T("Giriş ayarları"), () =>
-        TweakEngine.ResetInputDefaults().Message);
-
-    private void OnFixPowerClick(object sender, RoutedEventArgs e) => _ = RunFix(Loc.T("Güç planı"), () =>
-        TweakEngine.ResetPowerDefaults().Message);
-
-    private void OnFixGpuClick(object sender, RoutedEventArgs e) => _ = RunFix(Loc.T("Ekran / GPU"), () =>
-        TweakEngine.ResetGpuDefaults().Message);
-
-    private void OnFixPriorityClick(object sender, RoutedEventArgs e) => _ = RunFix(Loc.T("CPU önceliği ve zamanlayıcı"), () =>
-        TweakEngine.ResetSystemDefaults().Message);
-
-    private void OnFixNetworkTweaksClick(object sender, RoutedEventArgs e) => _ = RunFix(Loc.T("Ağ tweak'leri"), () =>
-        TweakEngine.ResetNetworkTweaks().Message);
-
-    private void OnFixDelayClick(object sender, RoutedEventArgs e) => _ = RunFix(Loc.T("Gecikmeler"), () =>
-    {
-        TweakEngine.Apply("menu-delay", false);
-        TweakEngine.Apply("startup-delay", false);
-        return Loc.T("Menü ve başlangıç gecikmesi varsayılana döndürüldü.");
     });
 }

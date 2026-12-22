@@ -12,6 +12,7 @@ public sealed class MetricsService : IDisposable
     private IntPtr _query;
     private IntPtr _diskCounter;
     private IntPtr _netCounter;
+    private IntPtr _gpuCounter;
     private readonly bool _pdhReady;
 
     public MetricsService()
@@ -22,8 +23,9 @@ public sealed class MetricsService : IDisposable
             {
                 PdhAddEnglishCounter(_query, @"\PhysicalDisk(_Total)\% Idle Time", IntPtr.Zero, out _diskCounter);
                 PdhAddEnglishCounter(_query, @"\Network Interface(*)\Bytes Total/sec", IntPtr.Zero, out _netCounter);
+                PdhAddEnglishCounter(_query, @"\GPU Engine(*)\Utilization Percentage", IntPtr.Zero, out _gpuCounter);
                 PdhCollectQueryData(_query); // prime
-                _pdhReady = _diskCounter != IntPtr.Zero || _netCounter != IntPtr.Zero;
+                _pdhReady = _diskCounter != IntPtr.Zero || _netCounter != IntPtr.Zero || _gpuCounter != IntPtr.Zero;
             }
         }
         catch
@@ -34,7 +36,7 @@ public sealed class MetricsService : IDisposable
 
     public MetricSnapshot Sample()
     {
-        return new MetricSnapshot(ReadCpu(), ReadRam(), ReadDisk(), ReadNetwork());
+        return new MetricSnapshot(ReadCpu(), ReadRam(), ReadDisk(), ReadNetwork(), ReadGpu());
     }
 
     private double ReadCpu()
@@ -76,6 +78,44 @@ public sealed class MetricsService : IDisposable
             return Math.Clamp(100.0 - idle, 0, 100);
         }
         catch { return 0; }
+    }
+
+    private double ReadGpu()
+    {
+        if (!_pdhReady || _query == IntPtr.Zero || _gpuCounter == IntPtr.Zero) return 0;
+        try
+        {
+            PdhCollectQueryData(_query);
+            return Math.Clamp(ReadCounterMax(_gpuCounter), 0, 100);
+        }
+        catch { return 0; }
+    }
+
+    private static double ReadCounterMax(IntPtr counter)
+    {
+        uint bufferSize = 0;
+        uint itemCount = 0;
+        var status = PdhGetFormattedCounterArray(counter, PdhFmtDouble, ref bufferSize, ref itemCount, IntPtr.Zero);
+        if (status != PdhMoreData || bufferSize == 0) return ReadCounterDouble(counter);
+        var buffer = Marshal.AllocHGlobal((int)bufferSize);
+        try
+        {
+            status = PdhGetFormattedCounterArray(counter, PdhFmtDouble, ref bufferSize, ref itemCount, buffer);
+            if (status != 0) return 0;
+            double max = 0;
+            var itemSize = Marshal.SizeOf<PdhFmtCountervalueItemDouble>();
+            for (var i = 0; i < itemCount; i++)
+            {
+                var item = Marshal.PtrToStructure<PdhFmtCountervalueItemDouble>(buffer + i * itemSize);
+                if (item.FmtValue.Status is 0 or 1)
+                {
+                    var v = item.FmtValue.Value;
+                    if (!double.IsNaN(v) && !double.IsInfinity(v) && v > max) max = v;
+                }
+            }
+            return max;
+        }
+        finally { Marshal.FreeHGlobal(buffer); }
     }
 
     private double ReadNetwork()

@@ -74,27 +74,18 @@ public partial class OverviewPage : UserControl
 
     private void VerifyPending()
     {
-        if (string.IsNullOrEmpty(App.Current.Settings.PendingVerify)) return;
-        App.Current.Settings.PendingVerify = "";
-        App.Current.SaveSettings();
-
-        try
+        if (OptimizeService.HasState)
         {
-            var missing = TweakEngine.VerifySmoothness();
             WarningCard.Visibility = Visibility.Visible;
-            if (missing.Count == 0)
-            {
-                WarningCard.Background = new SolidColorBrush(Color.FromArgb(0x33, 0x22, 0xC5, 0x5E));
-                WarningCard.BorderBrush = new SolidColorBrush(Color.FromArgb(0x55, 0x22, 0xC5, 0x5E));
-                WarningText.Foreground = new SolidColorBrush(Color.FromRgb(0x22, 0xC5, 0x5E));
-                WarningText.Text = Loc.T("Optimizasyon doğrulandı: güç planı, tam ekran, öncelik ve zamanlayıcı ayarları yerinde.");
-            }
-            else
-            {
-                WarningText.Text = Loc.F("Şu ayarlar geri alınmış görünüyor: {0}. Optimize Et'i tekrar çalıştır.", string.Join(", ", missing.ConvertAll(Loc.T)));
-            }
+            WarningCard.Background = new SolidColorBrush(Color.FromArgb(0x33, 0x22, 0xC5, 0x5E));
+            WarningCard.BorderBrush = new SolidColorBrush(Color.FromArgb(0x55, 0x22, 0xC5, 0x5E));
+            WarningText.Foreground = new SolidColorBrush(Color.FromRgb(0x22, 0xC5, 0x5E));
+            WarningText.Text = Loc.T("Oyun modu aktif. Geri almak için Düzeltmeler sayfasını kullan.");
         }
-        catch { }
+        else
+        {
+            WarningCard.Visibility = Visibility.Collapsed;
+        }
     }
 
     private static void SetInfo(TextBlock target, string value)
@@ -223,10 +214,7 @@ public partial class OverviewPage : UserControl
         }
     }
 
-    private async void OnOptimizeClick(object sender, RoutedEventArgs e)
-    {
-        await _shell.RunSmartOptimizeAsync();
-    }
+    private void OnOptimizeClick(object sender, RoutedEventArgs e) => _shell.Navigate("smart");
 
     private void OnRestoreClick(object sender, RoutedEventArgs e) => _ = _shell.RestoreLatestAsync();
 

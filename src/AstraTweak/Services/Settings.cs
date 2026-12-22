@@ -10,6 +10,7 @@ public sealed class AppSettings
     public string Theme { get; set; } = "dark";
     public string Language { get; set; } = "tr";
     public bool Animations { get; set; } = true;
+    public bool HardwareAcceleration { get; set; } = true;
     public bool Compact { get; set; }
     public bool LiveMetrics { get; set; } = true;
     public bool UpdateChecks { get; set; } = true;

@@ -45,6 +45,7 @@ public partial class App : Application
             new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage(Loc.Culture.IetfLanguageTag)));
 
         ApplyTheme(Settings.Theme, persist: false);
+        ApplyHardwareAcceleration();
         Metrics = new MetricsService();
 
         Shell = new MainWindow();
@@ -80,6 +81,8 @@ public partial class App : Application
         try { _instanceMutex?.ReleaseMutex(); } catch { }
         _instanceMutex?.Dispose();
         base.OnExit(e);
+        // Guarantee the process is fully gone (no lingering timers/threads).
+        Environment.Exit(0);
     }
 
     public void ApplyTheme(string mode, bool persist = true)
@@ -122,6 +125,19 @@ public partial class App : Application
     }
 
     public void SaveSettings() => SettingsStore.Save(Settings);
+
+    /// <summary>Switches between GPU rendering and the safe software performance mode.</summary>
+    public void ApplyHardwareAcceleration()
+    {
+        try
+        {
+            System.Windows.Media.RenderOptions.ProcessRenderMode = Settings.HardwareAcceleration
+                ? System.Windows.Interop.RenderMode.Default
+                : System.Windows.Interop.RenderMode.SoftwareOnly;
+        }
+        catch { }
+        Shell?.ApplyMotion();
+    }
 
     /// <summary>Rebuilds the shell so XAML markup extensions pick up a new language.</summary>
     public void ReloadShell(string page)

@@ -13,164 +13,88 @@
                 <StackPanel>
                     <TextBlock Text="{loc:Tr HIZLI DÜZELTMELER}" Style="{StaticResource SectionLabel}" />
                     <TextBlock x:Name="StatusText" Text="{loc:Tr Bir işlem seçin. Değişiklikler geri alınabilir.}" Style="{StaticResource Small}" Margin="0,10,0,0" />
-
                     <Border Height="1" Background="{DynamicResource SeparatorBrush}" Margin="0,16,0,16" />
 
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
-                        <Border Grid.Row="0" Grid.Column="0" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,8,10">
+                    <WrapPanel>
+                        <Border Width="350" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,10,10">
                             <StackPanel>
                                 <TextBlock Text="{loc:Tr Ağı Sıfırla}" FontSize="13" FontWeight="SemiBold"/>
                                 <TextBlock Text="{loc:Tr 'DNS otomatik, Winsock/IP sıfırlama, DNS temizliği.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
                                 <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Düzelt}" HorizontalAlignment="Left" Click="OnFixNetworkClick"/>
                             </StackPanel>
                         </Border>
-
-                        <Border Grid.Row="0" Grid.Column="1" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="8,0,0,10">
+                        <Border Width="350" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,10,10">
                             <StackPanel>
                                 <TextBlock Text="{loc:Tr Windows Update Düzelt}" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Tr 'Update servislerini varsayılan duruma getirir.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
+                                <TextBlock Text="{loc:Tr 'Update servislerini ve politikasını varsayılana getirir.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
                                 <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Düzelt}" HorizontalAlignment="Left" Click="OnFixUpdateClick"/>
                             </StackPanel>
                         </Border>
-
-                        <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,8,10">
+                        <Border Width="350" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,10,10">
                             <StackPanel>
                                 <TextBlock Text="{loc:Tr Microsoft Store / Uygulamalar}" FontSize="13" FontWeight="SemiBold"/>
                                 <TextBlock Text="{loc:Tr 'Store önbelleğini sıfırlar (wsreset).'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
                                 <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Düzelt}" HorizontalAlignment="Left" Click="OnFixStoreClick"/>
                             </StackPanel>
                         </Border>
-
-                        <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="8,0,0,10">
+                        <Border Width="350" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,10,10">
                             <StackPanel>
                                 <TextBlock Text="{loc:Tr Arama / Başlat Menüsü}" FontSize="13" FontWeight="SemiBold"/>
                                 <TextBlock Text="{loc:Tr 'Windows Search servisini yeniden etkinleştirir.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
                                 <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Düzelt}" HorizontalAlignment="Left" Click="OnFixSearchClick"/>
                             </StackPanel>
                         </Border>
-
-                        <Border Grid.Row="2" Grid.Column="0" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,8,10">
+                        <Border Width="350" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,10,10">
                             <StackPanel>
                                 <TextBlock Text="{loc:Tr Ses Sorunu}" FontSize="13" FontWeight="SemiBold"/>
                                 <TextBlock Text="{loc:Tr 'Windows ses servislerini yeniden başlatır.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
                                 <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Düzelt}" HorizontalAlignment="Left" Click="OnFixAudioClick"/>
                             </StackPanel>
                         </Border>
-
-                        <Border Grid.Row="2" Grid.Column="1" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="8,0,0,10">
+                        <Border Width="350" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,10,10">
                             <StackPanel>
                                 <TextBlock Text="{loc:Tr Yazıcı / Yazdırma}" FontSize="13" FontWeight="SemiBold"/>
                                 <TextBlock Text="{loc:Tr 'Yazdırma biriktiricisi (Spooler) servisini açar.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
                                 <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Düzelt}" HorizontalAlignment="Left" Click="OnFixPrinterClick"/>
                             </StackPanel>
                         </Border>
-
-                        <Border Grid.Row="3" Grid.Column="0" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,8,10">
+                        <Border Width="350" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,10,10">
                             <StackPanel>
                                 <TextBlock Text="{loc:Tr Sağ Tık / Explorer}" FontSize="13" FontWeight="SemiBold"/>
                                 <TextBlock Text="{loc:Tr 'Klasik sağ tık menüsünü geri alır ve Explorer’ı yeniler.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
                                 <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Düzelt}" HorizontalAlignment="Left" Click="OnFixExplorerClick"/>
                             </StackPanel>
                         </Border>
-
-                        <Border Grid.Row="3" Grid.Column="1" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="8,0,0,10">
+                        <Border Width="350" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,10,10">
                             <StackPanel>
-                                <TextBlock Text="{loc:Tr Görsel Efektleri Geri Al}" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Tr 'Saydamlık/animasyon/efekt ayarlarını varsayılana döndürür.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
-                                <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Düzelt}" HorizontalAlignment="Left" Click="OnFixVisualClick"/>
+                                <TextBlock Text="{loc:Tr Tüm Tweak Ayarlarını Kapat}" FontSize="13" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:Tr 'Açık olan tüm tweak’leri Windows varsayılanına döndürür.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
+                                <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Kapat}" HorizontalAlignment="Left" Click="OnFixAllTweaksClick"/>
                             </StackPanel>
                         </Border>
-
-                        <Border Grid.Row="4" Grid.Column="0" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,8,0">
+                        <Border Width="350" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,10,10">
                             <StackPanel>
-                                <TextBlock Text="{loc:Tr Son Yedeği Geri Yükle}" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Tr 'Ayarlar öncesi yedeğe dön (en güvenli geri dönüş).'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
-                                <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Yedeklere Git}" HorizontalAlignment="Left" Click="OnGoBackupClick"/>
+                                <TextBlock Text="{loc:Tr Oyun Modunu Geri Al}" FontSize="13" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:Tr 'Optimize Et ile yapılan tüm değişiklikleri yedekten geri yükler.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
+                                <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Geri Al}" HorizontalAlignment="Left" Click="OnFixOptimizeRevertClick"/>
                             </StackPanel>
                         </Border>
-
-                        <Border Grid.Row="4" Grid.Column="1" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="8,0,0,0">
+                        <Border Width="350" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,10,10">
                             <StackPanel>
                                 <TextBlock Text="{loc:Tr Explorer’ı Yeniden Başlat}" FontSize="13" FontWeight="SemiBold"/>
                                 <TextBlock Text="{loc:Tr 'Masaüstü/görev çubuğu donarsa güvenli yeniden başlatma.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
                                 <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Yeniden Başlat}" HorizontalAlignment="Left" Click="OnRestartExplorerClick"/>
                             </StackPanel>
                         </Border>
-                        <Border Grid.Row="5" Grid.Column="0" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,8,10">
+                        <Border Width="350" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,10,10">
                             <StackPanel>
-                                <TextBlock Text="{loc:Tr Tüm Astra Ayarlarını Geri Al}" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Tr 'Uyguladığımız tüm tweak’leri (riskli olanlar dahil) varsayılana döndürür.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
-                                <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Hepsini Geri Al}" HorizontalAlignment="Left" Click="OnFixAllTweaksClick"/>
+                                <TextBlock Text="{loc:Tr Yedekler ve Profil}" FontSize="13" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:Tr 'Geri yükleme noktası oluştur veya profili dışa/içe aktar.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
+                                <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Yedeklere Git}" HorizontalAlignment="Left" Click="OnGoBackupClick"/>
                             </StackPanel>
                         </Border>
-                        <Border Grid.Row="5" Grid.Column="1" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="8,0,0,10">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Tr Güvenlik Ayarlarını Geri Aç}" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Tr 'Defender, UAC, VBS/HVCI, SmartScreen ve hata raporlamayı tekrar açar.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
-                                <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Geri Aç}" HorizontalAlignment="Left" Click="OnFixSecurityClick"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Grid.Row="6" Grid.Column="0" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,8,10">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Tr Giriş Ayarlarını Sıfırla}" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Tr 'Fare ivmesini, yapışkan tuşları ve USB güç tasarrufunu varsayılana döndürür.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
-                                <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Sıfırla}" HorizontalAlignment="Left" Click="OnFixInputClick"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Grid.Row="6" Grid.Column="1" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="8,0,0,10">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Tr Güç Planını Sıfırla}" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Tr 'Dengeli güç planına döner, hazırda bekletmeyi geri açar.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
-                                <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Sıfırla}" HorizontalAlignment="Left" Click="OnFixPowerClick"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Grid.Row="7" Grid.Column="0" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,8,10">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Tr Ekran / GPU Ayarlarını Sıfırla}" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Tr 'HAGS, MPO, TDR, tam ekran ve MSI ayarlarını varsayılana döndürür.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
-                                <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Sıfırla}" HorizontalAlignment="Left" Click="OnFixGpuClick"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Grid.Row="7" Grid.Column="1" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="8,0,0,10">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Tr CPU Önceliği ve Zamanlayıcı}" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Tr 'Win32PrioritySeparation ve TSC/platform clock ayarını varsayılana döndürür.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
-                                <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Sıfırla}" HorizontalAlignment="Left" Click="OnFixPriorityClick"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Grid.Row="8" Grid.Column="0" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="0,0,8,0">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Tr Ağ Tweaks’lerini Sıfırla}" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Tr 'Nagle, QoS, ağ kısıtlaması ve adaptör güç tasarrufunu geri alır.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
-                                <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Sıfırla}" HorizontalAlignment="Left" Click="OnFixNetworkTweaksClick"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Grid.Row="8" Grid.Column="1" Background="{DynamicResource BgInput}" CornerRadius="10" Padding="14" Margin="8,0,0,0">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Tr Başlangıç / Menü Gecikmesi}" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Tr 'Başlangıç ve menü gecikmesi tweak’lerini varsayılana döndürür.'}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
-                                <Button Style="{StaticResource SecondaryButton}" Content="{loc:Tr Sıfırla}" HorizontalAlignment="Left" Click="OnFixDelayClick"/>
-                            </StackPanel>
-                        </Border>
-                    </Grid>
+                    </WrapPanel>
                 </StackPanel>
-
             </controls:GlassCard>
         </StackPanel>
     </ScrollViewer>

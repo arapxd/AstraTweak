@@ -55,7 +55,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <TextBlock Text="{loc:Tr licaNyFPS NVIDIA ayarları}" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="{loc:Tr NVIDIA ayarları}" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="{loc:Tr 'Rekabetçi oyunlar için düşük gecikme ayarları. Adımları sırayla uygula.'}" Style="{StaticResource Small}" Margin="0,6,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                         <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" VerticalAlignment="Top" Click="OnOpenNcpClick">

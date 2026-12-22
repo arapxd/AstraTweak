@@ -1,0 +1,232 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using AstraTweak.Services;
+
+namespace AstraTweak.Views;
+
+public partial class SmartPage : UserControl
+{
+    private readonly MainWindow _shell;
+    private readonly string[] _checks =
+    [
+        "Sistem", "İşlemci", "Bellek", "Depolama", "Ekran Kartı", "Süreçler"
+    ];
+
+    private readonly List<Border> _checkDots = new();
+    private readonly List<TextBlock> _checkMarks = new();
+    private bool _running;
+    private double _shown;
+    private double _target;
+    private int _stageIndex;
+    private DispatcherTimer? _ramp;
+
+    public SmartPage(MainWindow shell)
+    {
+        InitializeComponent();
+        _shell = shell;
+        BuildCheckList();
+        BuildFoundList();
+        Orbit.Active = true;
+        Orbit.Spin = true;
+        Loaded += (_, _) => { Orbit.SyncNow(); };
+    }
+
+    private void BuildCheckList()
+    {
+        for (var i = 0; i < _checks.Length; i++)
+        {
+            var row = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) });
+
+            var dot = new Border
+            {
+                Width = 30, Height = 30, CornerRadius = new CornerRadius(9),
+                Background = (Brush)(TryFindResource("BgInput") ?? Brushes.Black),
+                BorderBrush = (Brush)(TryFindResource("BorderSubtle") ?? Brushes.Gray),
+                BorderThickness = new Thickness(1)
+            };
+            var glyph = new TextBlock
+            {
+                Text = "•", FontSize = 14, HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = (Brush)(TryFindResource("TextTertiary") ?? Brushes.Gray)
+            };
+            dot.Child = glyph;
+            _checkDots.Add(dot);
+            _checkMarks.Add(glyph);
+
+            var title = new TextBlock
+            {
+                Text = Loc.T(_checks[i]), FontSize = 13.5,
+                Foreground = (Brush)(TryFindResource("TextPrimary") ?? Brushes.White),
+                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0)
+            };
+            Grid.SetColumn(title, 1);
+
+            var mark = new TextBlock
+            {
+                Text = "", FontSize = 13, FontWeight = FontWeights.Bold,
+                Foreground = (Brush)(TryFindResource("GreenDot") ?? Brushes.LightGreen),
+                VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right
+            };
+            Grid.SetColumn(mark, 2);
+
+            row.Children.Add(dot); row.Children.Add(title); row.Children.Add(mark);
+            CheckList.Children.Add(row);
+        }
+    }
+
+    private void BuildFoundList()
+    {
+        void Row(string label, string value)
+        {
+            var border = new Border
+            {
+                Background = (Brush)(TryFindResource("BgCard") ?? Brushes.Black),
+                BorderBrush = (Brush)(TryFindResource("BorderSubtle") ?? Brushes.Gray),
+                BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 10)
+            };
+            var sp = new StackPanel();
+            sp.Children.Add(new TextBlock { Text = label, FontSize = 11, Foreground = (Brush)(TryFindResource("TextTertiary") ?? Brushes.Gray) });
+            sp.Children.Add(new TextBlock { Text = value, FontSize = 13, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = (Brush)(TryFindResource("TextPrimary") ?? Brushes.White), Margin = new Thickness(0, 3, 0, 0) });
+            border.Child = sp;
+            FoundList.Children.Add(border);
+        }
+
+        Row(Loc.T("Depolama"), "…");
+        Row(Loc.T("Bellek"), "…");
+        Row(Loc.T("İşlemci"), "…");
+        Row(Loc.T("Ekran Kartı"), "…");
+        Row(Loc.T("Sistem"), "…");
+
+        _ = LoadFoundAsync();
+    }
+
+    private async Task LoadFoundAsync()
+    {
+        try
+        {
+            var data = await Task.Run(() => new
+            {
+                Disk = SystemInfo.DiskFree,
+                Ram = SystemInfo.RamTotal,
+                Cpu = SystemInfo.CpuName,
+                Gpu = SystemInfo.GpuName,
+                Os = SystemInfo.OsName
+            });
+            Dispatcher.Invoke(() =>
+            {
+                var values = new[] { data.Disk, data.Ram, data.Cpu, data.Gpu, data.Os };
+                for (var i = 0; i < values.Length && i < FoundList.Children.Count; i++)
+                {
+                    if (FoundList.Children[i] is Border { Child: StackPanel sp } && sp.Children.Count > 1 && sp.Children[1] is TextBlock tb)
+                        tb.Text = values[i];
+                }
+            });
+        }
+        catch { }
+    }
+
+    private void MarkStage(int index)
+    {
+        _stageIndex = index;
+        for (var i = 0; i < _checkMarks.Count; i++)
+        {
+            var done = i < index;
+            _checkMarks[i].Text = done ? "✓" : (i == index ? "…" : "");
+            if (_checkDots[i].Background is SolidColorBrush || _checkDots[i].Background is Brush)
+                _checkDots[i].Background = (Brush)(TryFindResource(done ? "BgActive" : "BgInput") ?? Brushes.Black);
+            _checkMarks[i].Foreground = (Brush)(TryFindResource(done ? "GreenDot" : "TextTertiary") ?? Brushes.Gray);
+        }
+        Orbit.CompletedNodes = index;
+    }
+
+    private void OnRunClick(object sender, RoutedEventArgs e)
+    {
+        if (_running) return;
+        _running = true;
+        RunBtn.IsEnabled = false;
+        RunBtnText.Text = Loc.T("Optimize ediliyor...");
+        MarkStage(0);
+        _target = 4; _shown = 0;
+        StartRamp();
+        _ = RunAsync();
+    }
+
+    private async Task RunAsync()
+    {
+        try
+        {
+            var progress = new Progress<string>(msg => Dispatcher.BeginInvoke(() => StageText.Text = msg));
+            var result = await Task.Run(() => OptimizeService.Optimize(progress, stage =>
+            {
+                var idx = stage switch
+                {
+                    "restore" => 0,
+                    "revert" => 1,
+                    "services" => 1,
+                    "registry" => 2,
+                    "bcd" => 3,
+                    "msi" => 3,
+                    "power" => 4,
+                    "visual" => 4,
+                    "onedrive" => 5,
+                    "update" => 5,
+                    "done" => 6,
+                    _ => 0
+                };
+                Dispatcher.BeginInvoke(() =>
+                {
+                    MarkStage(Math.Min(idx, 6));
+                    _target = Math.Max(_target, Math.Min(100, idx * 100.0 / 6));
+                });
+            }));
+
+            await Dispatcher.InvokeAsync(() =>
+            {
+                MarkStage(6);
+                _target = 100;
+                Headline.Text = Loc.T("Optimizasyon tamamlandı");
+                Subline.Text = result.Message + " — " + OptimizeService.RestorePointMessage;
+                StageText.Text = result.Message;
+                RunBtnText.Text = Loc.T("Yeniden Optimize Et");
+                _shell.ShowToast(result.Message, error: !result.Ok);
+            });
+        }
+        catch (Exception ex)
+        {
+            await Dispatcher.InvokeAsync(() =>
+            {
+                StageText.Text = ex.Message;
+                _shell.ShowToast(ex.Message, error: true);
+                RunBtnText.Text = Loc.T("Tekrar Dene");
+            });
+        }
+        finally
+        {
+            _running = false;
+            await Dispatcher.InvokeAsync(() => RunBtn.IsEnabled = true);
+        }
+    }
+
+    private void StartRamp()
+    {
+        _ramp?.Stop();
+        _ramp = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+        _ramp.Tick += (_, _) =>
+        {
+            if (_shown < _target) _shown = Math.Min(_target, _shown + Math.Max(0.5, (_target - _shown) * 0.08));
+            PercentText.Text = $"{(int)Math.Round(_shown)}%";
+            Orbit.Progress = _shown;
+            var areas = Math.Min(6, (int)Math.Round(_shown / 100.0 * 6));
+            PercentSub.Text = Loc.F("{0} / 6 alan kontrol edildi", areas);
+            if (_shown >= 100 && _target >= 100 && !_running) _ramp?.Stop();
+        };
+        _ramp.Start();
+    }
+}

@@ -1,109 +1,110 @@
-﻿using System.ComponentModel;
-using System.Windows;
-using System.Windows.Media;
+﻿using System.Collections.ObjectModel;
+using System.ComponentModel;
 using AstraTweak.Services;
 
 namespace AstraTweak.Models;
 
 public sealed class TweakItem : INotifyPropertyChanged
 {
-    private bool _isSelected = true;
-    private bool _isApplicable = true;
+    private bool _isOn;
+    private bool _isBusy;
 
     public required string Id { get; init; }
     public required string Title { get; init; }
     public required string Desc { get; init; }
-    public string Risk { get; init; } = "low";
-    public bool Recommended { get; init; }
-    public bool NeedsRestart { get; init; }
-    /// <summary>all | win10 | win11</summary>
-    public string Support { get; init; } = "all";
 
-    public bool IsSelected
+    public bool IsOn
     {
-        get => _isSelected;
+        get => _isOn;
         set
         {
-            if (_isSelected == value) return;
-            _isSelected = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
+            if (_isOn == value) return;
+            _isOn = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsOn)));
         }
     }
 
-    public bool IsApplicable
+    public bool IsBusy
     {
-        get => _isApplicable;
+        get => _isBusy;
         set
         {
-            if (_isApplicable == value) return;
-            _isApplicable = value;
-            if (!value) _isSelected = false;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsApplicable)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(RowOpacity)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NotApplicableVis)));
+            if (_isBusy == value) return;
+            _isBusy = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsBusy)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsEnabled)));
         }
     }
 
-    public double RowOpacity => IsApplicable ? 1.0 : 0.45;
-    public Visibility NotApplicableVis => IsApplicable ? Visibility.Collapsed : Visibility.Visible;
-
-    public bool SupportsProfile(string profileKey)
-    {
-        if (Support == "all") return true;
-        if (profileKey == "win11") return Support == "win11" || Support == "all";
-        if (profileKey == "win10") return Support == "win10" || Support == "all";
-        // win7/8: only "all"
-        return Support == "all";
-    }
-
-    public string RiskLabel => Loc.T(Risk switch
-    {
-        "low" => "Düşük risk",
-        "med" => "Orta risk",
-        _ => "Yüksek risk"
-    });
-
-    public Brush RiskFg => Resource(Risk switch
-    {
-        "low" => "RiskLowFg",
-        "med" => "RiskMedFg",
-        _ => "RiskHighFg"
-    });
-
-    public Brush RiskBg => Resource(Risk switch
-    {
-        "low" => "RiskLowBg",
-        "med" => "RiskMedBg",
-        _ => "RiskHighBg"
-    });
-
-    private string _status = "unknown";
-    public string Status
-    {
-        get => _status;
-        set
-        {
-            if (_status == value) return;
-            _status = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Status)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(StatusLabel)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(StatusFg)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(StatusBg)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(StatusVis)));
-        }
-    }
-
-    public Visibility StatusVis => Status is "applied" or "not" ? Visibility.Visible : Visibility.Collapsed;
-    public string StatusLabel => Status == "applied" ? Loc.T("Uygulandı") : Status == "not" ? Loc.T("Uygulanmadı") : Loc.T("Bilinmiyor");
-    public Brush StatusFg => Resource(Status == "applied" ? "RiskLowFg" : "ChipNeutralFg");
-    public Brush StatusBg => Resource(Status == "applied" ? "RiskLowBg" : "ChipNeutralBg");
-
-    public Visibility RecommendedVis => Recommended ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility RestartVis => NeedsRestart ? Visibility.Visible : Visibility.Collapsed;
-
-    private static Brush Resource(string key) =>
-        Application.Current.TryFindResource(key) as Brush ?? Brushes.Gray;
+    public bool IsEnabled => !_isBusy;
 
     public event PropertyChangedEventHandler? PropertyChanged;
+}
+
+public sealed class TweakGroup
+{
+    public required string Name { get; init; }
+    public required ObservableCollection<TweakItem> Items { get; init; }
+}
+
+public static class TweakCatalog
+{
+    public static List<TweakGroup> Build()
+    {
+        TweakItem Item(string id, string title, string desc) =>
+            new() { Id = id, Title = Loc.T(title), Desc = Loc.T(desc), IsOn = TweakEngine.IsEnabled(id) };
+
+        var game = new TweakGroup
+        {
+            Name = Loc.T("OYUN VE PERFORMANS"),
+            Items = new ObservableCollection<TweakItem>
+            {
+                Item("bg-game-recording", "Arka plan oyun kaydını kapat", "Game DVR kapanır, oyunda boşa kayıt yapılmaz. Xbox Game Bar ile kayıt (Win+Alt+R) çalışmaz."),
+                Item("gpu-sched", "Donanım hızlandırmalı GPU zamanlaması", "Ekran kartının kendi belleğini yönetmesini sağlar, gecikmeyi azaltabilir. Yeniden başlatma gerekir."),
+                Item("mouse-accel", "Fare ivmesini kapat", "\"İşaretçi hassasiyetini artır\" kapanır; fareyi aynı mesafe oynatınca nişan hep aynı yere gider."),
+                Item("bg-apps", "Arka plan uygulamalarını kapat", "Store uygulamaları kapalıyken arka planda çalışmaz. WhatsApp gibi Store uygulamaları kapalıyken bildirim göndermez."),
+                Item("sticky-keys", "Yapışkan tuşlar uyarısını kapat", "Oyunda 5 kez Shift'e basınca çıkan ve oyunu alta atan pencere bir daha çıkmaz."),
+                Item("power-throttling", "Güç kısıtlamasını kapat", "Windows arka plandaki programların işlemci hızını kısmaz. Dizüstünde pil biraz daha hızlı biter."),
+                Item("fast-startup", "Hızlı başlatmayı kapat", "Kapat-aç yapınca Windows gerçekten sıfırdan açılır; sürücü ve güncelleme sorunlarını azaltır.")
+            }
+        };
+
+        var privacy = new TweakGroup
+        {
+            Name = Loc.T("GİZLİLİK"),
+            Items = new ObservableCollection<TweakItem>
+            {
+                Item("telemetry", "Telemetriyi kapat", "Windows'un Microsoft'a kullanım ve tanılama verisi göndermesini en aza indirir."),
+                Item("advertising-id", "Reklam kimliğini kapat", "Uygulamaların sana özel reklam göstermek için kullandığı kimliği kapatır."),
+                Item("activity-history", "Etkinlik geçmişini kapat", "Açtığın dosya ve uygulamaların geçmişinin toplanmasını durdurur."),
+                Item("recommendations", "Öneri ve reklamları kapat", "Başlat menüsü, ayarlar ve kilit ekranındaki önerileri ve sessizce kurulan uygulamaları kapatır."),
+                Item("copilot", "Copilot'u kapat", "Windows Copilot'u ve görev çubuğundaki Copilot butonunu kapatır."),
+                Item("recall", "Recall'u kapat (Windows 11)", "Ekranın düzenli aralıklarla görüntüsünü alıp kaydeden Recall özelliğini kapatır."),
+                Item("search-web", "Başlat menüsünde web aramasını kapat", "Başlat menüsündeki aramalar Bing'e gitmez; sadece bilgisayarında arar, daha hızlı açılır.")
+            }
+        };
+
+        var look = new TweakGroup
+        {
+            Name = Loc.T("GÖRÜNÜM"),
+            Items = new ObservableCollection<TweakItem>
+            {
+                Item("dark-theme", "Karanlık tema", "Windows ve uygulamalar koyu renkli olur."),
+                Item("end-task", "Görev çubuğunda 'Görevi sonlandır' (Windows 11)", "Donan oyunu görev çubuğuna sağ tıklayıp tek tıkla kapatabilirsin."),
+                Item("classic-context", "Klasik sağ tık menüsü (Windows 11)", "Windows 11'in kısaltılmış sağ tık menüsü yerine tam menü direkt açılır."),
+                Item("taskbar-left", "Görev çubuğunu sola hizala (Windows 11)", "Başlat butonu ve simgeler eski Windows gibi solda durur."),
+                Item("widgets-off", "Pencere öğelerini (Widgets) kapat", "Haber ve hava durumu panelini kapatır; arka planda çalışmaz."),
+                Item("hide-search-box", "Görev çubuğundaki arama kutusunu gizle", "Arama yine Başlat menüsünden ya da Win tuşuyla çalışır."),
+                Item("show-file-ext", "Dosya uzantılarını göster", "\"oyun.exe\", \"resim.png\" gibi dosya türleri görünür; sahte dosyaları ayırt etmek kolaylaşır."),
+                Item("show-hidden-files", "Gizli dosyaları göster", "AppData gibi gizli klasörler Dosya Gezgini'nde görünür."),
+                Item("explorer-this-pc", "Dosya Gezgini 'Bu bilgisayar'da açılsın", "Gezgin açılınca diskler direkt görünür.")
+            }
+        };
+
+        foreach (var g in new[] { game, privacy, look })
+            for (var i = g.Items.Count - 1; i >= 0; i--)
+                if (!TweakEngine.IsSupported(g.Items[i].Id)) g.Items.RemoveAt(i);
+
+        return new List<TweakGroup> { game, privacy, look }.Where(g => g.Items.Count > 0).ToList();
+    }
 }

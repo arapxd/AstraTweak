@@ -101,6 +101,18 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
+                                    <TextBlock Text="{loc:Tr Donanım hızlandırma}" Style="{StaticResource Body}" />
+                                    <TextBlock Text="{loc:Tr 'Uygulamanın GPU ile daha akıcı çalışmasını sağlar. Kapatınca performans moduna geçer.'}" Style="{StaticResource Small}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <CheckBox x:Name="HwToggle" Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="True" VerticalAlignment="Center" Click="OnHwChanged" />
+                            </Grid>
+                            <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="0,14,0,14" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
                                     <TextBlock Text="{loc:Tr Kompakt mod}" Style="{StaticResource Body}" />
                                     <TextBlock Text="{loc:Tr 'Daha sıkı yerleşim ve daha az boşluk.'}" Style="{StaticResource Small}" Margin="0,3,0,0" />
                                 </StackPanel>
@@ -119,23 +131,7 @@
                                 <CheckBox x:Name="LiveToggle" Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="True" VerticalAlignment="Center" Click="OnLiveChanged" />
                             </Grid>
 
-                            <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="0,14,0,14" />
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel>
-                                    <TextBlock Text="{loc:Tr Hızlı tur}" Style="{StaticResource Body}" />
-                                    <TextBlock Text="{loc:Tr 'Astra Tweak özelliklerinin kısa bir turu.'}" Style="{StaticResource Small}" Margin="0,3,0,0" />
-                                </StackPanel>
-                                <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Click="OnTourClick">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Path Data="{StaticResource IcoCompass}" Style="{StaticResource Icon}" Width="12" Height="12" />
-                                        <TextBlock Text="{loc:Tr Turu başlat}" Margin="7,0,0,0" />
-                                    </StackPanel>
-                                </Button>
-                            </Grid>
+
 
                             <TextBlock Text="{loc:Tr Değişiklikler otomatik kaydedilir.}" Style="{StaticResource Caption}" Margin="0,26,0,0" />
                         </StackPanel>
@@ -177,14 +173,6 @@
                                 <Border Style="{StaticResource Kbd}" HorizontalAlignment="Right"><TextBlock Text="Ctrl 9" Style="{StaticResource KbdText}" /></Border>
                             </Grid>
                             <Grid Margin="0,12,0,0">
-                                <TextBlock Text="{loc:Tr Ağ}" Style="{StaticResource Small}" />
-                                <Border Style="{StaticResource Kbd}" HorizontalAlignment="Right"><TextBlock Text="Ctrl 5" Style="{StaticResource KbdText}" /></Border>
-                            </Grid>
-                            <Grid Margin="0,12,0,0">
-                                <TextBlock Text="{loc:Tr Hizmetler}" Style="{StaticResource Small}" />
-                                <Border Style="{StaticResource Kbd}" HorizontalAlignment="Right"><TextBlock Text="Ctrl 6" Style="{StaticResource KbdText}" /></Border>
-                            </Grid>
-                            <Grid Margin="0,12,0,0">
                                 <TextBlock Text="{loc:Tr Ayarlar}" Style="{StaticResource Small}" />
                                 <Border Style="{StaticResource Kbd}" HorizontalAlignment="Right"><TextBlock Text="Ctrl 7" Style="{StaticResource KbdText}" /></Border>
                             </Grid>
@@ -195,29 +183,7 @@
                         </StackPanel>
                     </controls:GlassCard>
 
-                    <controls:GlassCard Style="{StaticResource Card}" Margin="0,16,0,0">
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <Border Style="{StaticResource IconTileSmall}">
-                                    <Path Data="{StaticResource IcoZap}" Style="{StaticResource Icon}" Width="14" Height="14" />
-                                </Border>
-                                <TextBlock Text="{loc:Tr Bu PC Profili}" Style="{StaticResource CardTitle}" Margin="9,0,0,0" />
-                            </StackPanel>
-                            <TextBlock Text="{loc:Tr 'Bu bilgisayardaki mevcut güç planını ve NVIDIA ayarlarını kopyalayıp profil olarak kaydedin.'}" Style="{StaticResource Small}" Margin="0,10,0,0" TextWrapping="Wrap" />
-                            <WrapPanel Margin="0,14,0,0">
-                                <Button Style="{StaticResource SecondaryButton}" Margin="0,0,8,8" Click="OnCopyPowerPlanClick">
-                                    <TextBlock Text="{loc:Tr Güç planını kopyala}" />
-                                </Button>
-                                <Button Style="{StaticResource SecondaryButton}" Margin="0,0,8,8" Click="OnSaveNvidiaClick">
-                                    <TextBlock Text="{loc:Tr NVIDIA ayarlarını kaydet}" />
-                                </Button>
-                                <Button Style="{StaticResource SecondaryButton}" Margin="0,0,0,8" Click="OnApplyNvidiaClick">
-                                    <TextBlock Text="{loc:Tr Kayıtlı NVIDIA ayarlarını uygula}" />
-                                </Button>
-                            </WrapPanel>
-                            <TextBlock x:Name="ProfileStatus" Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </controls:GlassCard>
+
                 </StackPanel>
             </Grid>
         </StackPanel>

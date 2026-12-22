@@ -1,0 +1,79 @@
+<UserControl x:Class="AstraTweak.Views.SmartPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AstraTweak.Controls"
+             xmlns:loc="clr-namespace:AstraTweak.Services"
+             Background="Transparent">
+    <Grid Margin="28,10,28,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel HorizontalAlignment="Center" Margin="0,8,0,0">
+            <Border HorizontalAlignment="Center" CornerRadius="10" Padding="12,5" Background="#22E5342A" BorderBrush="#44E5342A" BorderThickness="1">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse x:Name="StatusDot" Width="6" Height="6" Fill="{StaticResource Accent}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="StatusLabel" Text="{loc:Tr ANALİZ VE OPTİMİZASYON SÜRÜYOR}" FontSize="10.5" FontWeight="SemiBold"
+                               Foreground="{StaticResource AccentText}" Margin="7,0,0,0" />
+                </StackPanel>
+            </Border>
+            <TextBlock x:Name="Headline" Text="{loc:Tr Sisteminiz analiz ediliyor}" Style="{StaticResource Title}" FontSize="30"
+                       HorizontalAlignment="Center" Margin="0,14,0,0" />
+            <TextBlock x:Name="Subline" Text="{loc:Tr '6 alan kontrol edilir, ardından optimize edilir.'}" Style="{StaticResource Small}"
+                       HorizontalAlignment="Center" Margin="0,6,0,0" />
+        </StackPanel>
+
+        <!-- Center stage -->
+        <Grid Grid.Row="1" Margin="0,6,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: what we check -->
+            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,18,0" MaxWidth="240" HorizontalAlignment="Left">
+                <TextBlock Text="{loc:Tr KONTROL EDİLENLER}" Style="{StaticResource SectionLabel}" Margin="4,0,0,10" TextWrapping="Wrap" />
+                <StackPanel x:Name="CheckList" />
+            </StackPanel>
+
+            <!-- Center: orbit + percent below -->
+            <Grid Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid Width="380" Height="380" HorizontalAlignment="Center">
+                    <controls:AnalysisOrbit x:Name="Orbit" Progress="0" Active="False" CompletedNodes="0" />
+                    <Border Width="92" Height="92" CornerRadius="46" Background="#14000000" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Image Source="Assets/logo.png" Width="60" Height="60" RenderOptions.BitmapScalingMode="HighQuality" />
+                    </Border>
+                </Grid>
+                <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,4,0,0">
+                    <TextBlock x:Name="PercentText" Text="0%" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" />
+                    <TextBlock x:Name="PercentSub" Text="{loc:Tr '0 / 6 alan kontrol edildi'}" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Right: found on your PC -->
+            <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="18,0,0,0" MaxWidth="280" HorizontalAlignment="Right">
+                <TextBlock Text="{loc:Tr BU BİLGİSAYARDA BULUNDU}" Style="{StaticResource SectionLabel}" Margin="4,0,0,10" TextWrapping="Wrap" />
+                <StackPanel x:Name="FoundList" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Footer button -->
+        <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="0,4,0,0">
+            <Button x:Name="RunBtn" Style="{StaticResource PrimaryButton}" Padding="28,13" Click="OnRunClick">
+                <StackPanel Orientation="Horizontal">
+                    <Path Data="{StaticResource IcoZap}" Style="{StaticResource Icon}" Width="15" Height="15" VerticalAlignment="Center" />
+                    <TextBlock x:Name="RunBtnText" Text="{loc:Tr Analiz Et ve Optimize Et}" Margin="9,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <TextBlock x:Name="StageText" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,10,0,0" Text="" />
+        </StackPanel>
+    </Grid>
+</UserControl>

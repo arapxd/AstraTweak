@@ -1,4 +1,3 @@
-using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -12,6 +11,7 @@ namespace AstraTweak.Views;
 
 public partial class AboutPage : UserControl
 {
+    private const string Website = "https://astraproject.pages.dev/";
     private readonly MainWindow _shell;
     private readonly string _version;
     private readonly string _build;
@@ -38,7 +38,7 @@ public partial class AboutPage : UserControl
             var v = info.Split('+', ' ')[0];
             if (!string.IsNullOrWhiteSpace(v)) return v;
         }
-        var fv = FileVersionInfo.GetVersionInfo(Environment.ProcessPath ?? System.IO.Path.Combine(AppContext.BaseDirectory, "AstraTweak.exe"));
+        var fv = FileVersionInfo.GetVersionInfo(Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "AstraTweak.exe"));
         return fv.ProductVersion?.Split('+', ' ')[0] ?? asm.GetName().Version?.ToString(3) ?? "1.0.0";
     }
 
@@ -52,6 +52,12 @@ public partial class AboutPage : UserControl
         }
         catch { }
         return DateTime.Now.ToString("dd.MM.yyyy");
+    }
+
+    private void OnWebsiteClick(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo(Website) { UseShellExecute = true }); }
+        catch (Exception ex) { _shell.ShowToast(ex.Message, error: true); }
     }
 
     private void OnCopyDiagClick(object sender, RoutedEventArgs e)
@@ -75,7 +81,6 @@ public partial class AboutPage : UserControl
             sb.AppendLine($"Language: {Loc.Current}");
             sb.AppendLine($"Theme: {App.Current.Settings.Theme}");
             sb.AppendLine($"Power plan: {ReadActivePlan()}");
-            sb.AppendLine($"Selected tweaks: {App.Current.Settings.SelectedTweaks.Count}");
             sb.AppendLine($"Machine: {Environment.MachineName}");
             sb.AppendLine($"User: {Environment.UserName}");
             sb.AppendLine($"Time: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
@@ -84,31 +89,8 @@ public partial class AboutPage : UserControl
         }
         catch (Exception ex)
         {
-            _shell.ShowToast(ex.Message);
+            _shell.ShowToast(ex.Message, error: true);
         }
-    }
-
-    private void OnOpenLogClick(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            if (!System.IO.File.Exists(AppLog.FilePath)) { _shell.ShowToast(Loc.T("Henüz log yok.")); return; }
-            System.Diagnostics.Process.Start(new ProcessStartInfo("notepad.exe", $"\"{AppLog.FilePath}\"") { UseShellExecute = true });
-        }
-        catch (Exception ex) { _shell.ShowToast(ex.Message, error: true); }
-    }
-
-    private void OnCopyLogClick(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            if (!System.IO.File.Exists(AppLog.FilePath)) { _shell.ShowToast(Loc.T("Henüz log yok.")); return; }
-            var lines = System.IO.File.ReadAllLines(AppLog.FilePath);
-            var tail = lines.Skip(Math.Max(0, lines.Length - 200));
-            Clipboard.SetText(string.Join(Environment.NewLine, tail));
-            _shell.ShowToast(Loc.T("Log kopyalandı."));
-        }
-        catch (Exception ex) { _shell.ShowToast(ex.Message, error: true); }
     }
 
     private static bool IsAdmin()
@@ -139,38 +121,6 @@ public partial class AboutPage : UserControl
         catch { return "-"; }
     }
 
-    private async void OnUpdateClick(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            _shell.ShowToast(Loc.T("Güncelleme kontrol ediliyor..."));
-            var info = await UpdateService.CheckAsync();
-            if (info.Available)
-            {
-                var ok = await _shell.ConfirmAsync(
-                    Loc.T("Güncelleme var"),
-                    Loc.F("Yeni sürüm: v{0} (mevcut: v{1}). İndirme sayfası açılsın mı?", info.LatestVersion, info.CurrentVersion),
-                    Loc.T("Aç"));
-                if (ok) UpdateService.OpenUrl(info.DownloadUrl ?? info.ReleaseUrl ?? $"https://github.com/{UpdateService.Repo}/releases/latest");
-            }
-            else
-            {
-                var msg = UpdateService.Repo.StartsWith("OWNER/", StringComparison.OrdinalIgnoreCase)
-                    ? Loc.T("Güncelleme kontrolü için GitHub deposu ayarlanmadı.")
-                    : Loc.F("Güncelsin (v{0}).", info.CurrentVersion);
-                _shell.ShowInfo(Loc.T("Güncellemeler"), msg);
-            }
-        }
-        catch (Exception ex)
-        {
-            _shell.ShowToast(ex.Message);
-        }
-    }
-
-    private void OnNotesClick(object sender, RoutedEventArgs e) =>
-        _shell.ShowInfo(Loc.T("Sürüm notları"),
-            Loc.T("v1.0.0\n• Koyu cam arayüz, TR/EN dil desteği\n• Akıllı Optimize: analiz, yedek, gerçek tweak uygulama, ilerleme ekranı\n• Performans/GPU/Ağ/Servisler/Başlangıç/Temizlik sayfaları\n• Oyun paketi, Astra Performance güç planı, TSC zamanlayıcı düzeltmesi\n• Yedek/geri yükleme ve optimize sonrası doğrulama"));
-
     private void OnLicenseClick(object sender, RoutedEventArgs e) =>
         _shell.ShowInfo(Loc.T("Lisans"),
             Loc.T("Astra Tweak — kişisel kullanım için sağlanır.\n\nBu yazılım \"olduğu gibi\" sunulur; herhangi bir garanti verilmez. Sistem ayarları değiştirildiği için kullanım sorumluluğu kullanıcıya aittir. Önemli değişikliklerden önce yedek oluşturun.\n\nBileşenler: .NET 8, WPF, Segoe Fluent Icons."));
@@ -178,24 +128,4 @@ public partial class AboutPage : UserControl
     private void OnPrivacyClick(object sender, RoutedEventArgs e) =>
         _shell.ShowInfo(Loc.T("Gizlilik"),
             Loc.T("Astra Tweak yerel çalışır.\n• Kişisel veri toplamaz, telemetri göndermez.\n• Ayarlar ve yedekler yalnızca bu bilgisayarda saklanır (%LOCALAPPDATA%\\AstraTweak).\n• İnternet bağlantısı gerektirmez; yalnızca dış bağlantıları siz açarsınız."));
-
-    private async void OnResetClick(object sender, RoutedEventArgs e)
-    {
-        var ok = await _shell.ConfirmAsync(
-            Loc.T("Ayarları sıfırla"),
-            Loc.T("Tema, dil, seçimler ve uygulama tercihleri varsayılana dönecek. Yedekler silinmez. Devam edilsin mi?"),
-            Loc.T("Sıfırla"));
-        if (!ok) return;
-
-        try
-        {
-            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AstraTweak", "settings.json");
-            if (File.Exists(path)) File.Delete(path);
-            _shell.ShowToast(Loc.T("Ayarlar sıfırlandı. Etki için uygulamayı yeniden açın."));
-        }
-        catch (Exception ex)
-        {
-            _shell.ShowToast(ex.Message);
-        }
-    }
 }

@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:AstraTweak.Services">
     <!-- ambient backdrop -->
-    <SolidColorBrush x:Key="BgBase" Color="#FF050507" />
+    <SolidColorBrush x:Key="BgBase" Color="#FF000000" />
     <RadialGradientBrush x:Key="AuraWarm">
         <GradientStop Color="#4DE5342A" Offset="0" />
         <GradientStop Color="#24E5342A" Offset="0.45" />
@@ -28,30 +28,30 @@
 
     <!-- glass surfaces -->
     <LinearGradientBrush x:Key="BgSidebar" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#B80D0D12" Offset="0" />
-        <GradientStop Color="#9308080C" Offset="1" />
+        <GradientStop Color="#FF000000" Offset="0" />
+        <GradientStop Color="#FF040405" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="TopBarGlass" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#A6121218" Offset="0" />
         <GradientStop Color="#5209090C" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="BgCard" StartPoint="0,0" EndPoint="0.55,1">
-        <GradientStop Color="#D4252530" Offset="0" />
-        <GradientStop Color="#B817171E" Offset="0.16" />
-        <GradientStop Color="#A60F0F14" Offset="1" />
+        <GradientStop Color="#FF0F0F12" Offset="0" />
+        <GradientStop Color="#FF0B0B0D" Offset="0.25" />
+        <GradientStop Color="#FF08080A" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="BgInset" StartPoint="0,0" EndPoint="0.6,1">
-        <GradientStop Color="#9E17171E" Offset="0" />
-        <GradientStop Color="#730C0C10" Offset="1" />
+        <GradientStop Color="#FF0D0D10" Offset="0" />
+        <GradientStop Color="#FF070708" Offset="1" />
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="BgElevated" Color="#CC1E1E27" />
+    <SolidColorBrush x:Key="BgElevated" Color="#FF17171B" />
     <SolidColorBrush x:Key="BgHover" Color="#17FFFFFF" />
     <SolidColorBrush x:Key="BgActive" Color="#1FFFFFFF" />
     <LinearGradientBrush x:Key="NavActiveBg" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#30FFFFFF" Offset="0" />
         <GradientStop Color="#16FFFFFF" Offset="1" />
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="BgInput" Color="#80101015" />
+    <SolidColorBrush x:Key="BgInput" Color="#FF0C0C0E" />
     <LinearGradientBrush x:Key="BorderSubtle" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#42FFFFFF" Offset="0" />
         <GradientStop Color="#14FFFFFF" Offset="0.45" />
@@ -73,7 +73,7 @@
         <GradientStop Color="#42E5342A" Offset="0" />
         <GradientStop Color="#1AE5342A" Offset="1" />
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="ToggleOff" Color="#FF2C2C35" />
+    <SolidColorBrush x:Key="ToggleOff" Color="#FF25252B" />
     <SolidColorBrush x:Key="RingTrack" Color="#FF25252E" />
     <SolidColorBrush x:Key="RingTick" Color="#FF35353F" />
     <SolidColorBrush x:Key="BarTrack" Color="#FF25252E" />
