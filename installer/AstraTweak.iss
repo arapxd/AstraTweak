@@ -1,5 +1,5 @@
 #define AppName "Astra Tweak"
-#define AppVersion "2.0.0"
+#define AppVersion "2.1.0"
 #define AppPublisher "Astra Tweak"
 #define AppExeName "AstraTweak.exe"
 

@@ -86,6 +86,17 @@ public partial class MainWindow : Window
         Navigate("overview");
     }
 
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (!App.Current.IsExiting && App.Current.Settings.MinimizeToTray)
+        {
+            e.Cancel = true;
+            Hide();
+            return;
+        }
+        base.OnClosing(e);
+    }
+
     private void OnClosed(object? sender, EventArgs e)
     {
         _metricTimer.Stop();

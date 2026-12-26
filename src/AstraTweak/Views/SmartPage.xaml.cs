@@ -34,6 +34,12 @@ public partial class SmartPage : UserControl
         BuildFoundList();
         Orbit.Active = false;
         Orbit.Spin = true;
+        _wuInit = true;
+        ChooseWuMode();
+        _wuInit = false;
+        GuardToggle.IsChecked = App.Current.Settings.GuardEnabled;
+        UpdateGuardStatus();
+        GuardService.Instance.StatusChanged += OnGuardChanged;
         Loaded += (_, _) => Orbit.SyncNow();
     }
 
@@ -192,6 +198,80 @@ public partial class SmartPage : UserControl
         // items reveal as they get checked (index+1 while active, capped at 6)
         RevealLeft(Math.Min(6, index + 1));
         if (index >= 6) RevealLeft(6);
+    }
+
+    private void OnGuardChanged() => Dispatcher.BeginInvoke(new Action(UpdateGuardStatus));
+
+    private void UpdateGuardStatus()
+    {
+        var g = GuardService.Instance;
+        GuardToggle.IsChecked = App.Current.Settings.GuardEnabled;
+        GuardStatus.Text = !App.Current.Settings.GuardEnabled
+            ? Loc.T("Kapalı")
+            : g.GameActive ? Loc.F("Oyun modu: {0}", g.GameName) : Loc.T("Beklemede");
+    }
+
+    private void OnGuardToggleClick(object sender, RoutedEventArgs e)
+    {
+        var on = GuardToggle.IsChecked == true;
+        App.Current.Settings.GuardEnabled = on;
+        App.Current.SaveSettings();
+        if (on) GuardService.Instance.Start(); else GuardService.Instance.Stop();
+        UpdateGuardStatus();
+        _shell.ShowToast(Loc.T(on ? "Astra Guard açık." : "Astra Guard kapalı."));
+    }
+
+    private bool _wuInit;
+    private string _wuMode = "on";
+
+    private void ChooseWuMode()
+    {
+        _wuMode = OptimizeService.GetWindowsUpdateMode();
+        WuOn.IsChecked = _wuMode == "on";
+        WuSecurity.IsChecked = _wuMode == "security";
+        WuOff.IsChecked = _wuMode == "off";
+        UpdateWuTexts(_wuMode);
+    }
+
+    private void UpdateWuTexts(string mode)
+    {
+        WuDesc.Text = mode switch
+        {
+            "off" => Loc.T("Hiçbir güncelleme inmez; oyun sırasında arka planda indirme ve habersiz yeniden başlatma olmaz."),
+            "security" => Loc.T("Sadece kritik güvenlik güncellemeleri gelir; özellik ve sürücü güncellemeleri gelmez."),
+            _ => Loc.T("Güncellemeler normal şekilde denetlenir ve yüklenir.")
+        };
+        WuStatus.Text = Loc.F("Şu an bu bilgisayarda: {0}", Loc.T(mode switch { "off" => "Kapalı", "security" => "Sadece güvenlik", _ => "Açık" }));
+    }
+
+    private void OnWuModeChecked(object sender, RoutedEventArgs e)
+    {
+        if (_wuInit || sender is not RadioButton { Tag: string mode }) return;
+        _ = ApplyWuModeAsync(mode);
+    }
+
+    private async Task ApplyWuModeAsync(string mode)
+    {
+        if (_running) { ChooseWuMode(); return; }
+        WuOn.IsEnabled = WuSecurity.IsEnabled = WuOff.IsEnabled = false;
+        try
+        {
+            await Task.Run(() => OptimizeService.SetWindowsUpdateMode(mode));
+            _wuMode = mode;
+            UpdateWuTexts(mode);
+            _shell.ShowToast(Loc.T(mode switch
+            {
+                "off" => "Windows Update kapatıldı.",
+                "security" => "Windows Update: sadece güvenlik güncellemeleri.",
+                _ => "Windows Update açıldı."
+            }));
+        }
+        catch (Exception ex)
+        {
+            ChooseWuMode();
+            _shell.ShowToast(ex.Message, error: true);
+        }
+        finally { WuOn.IsEnabled = WuSecurity.IsEnabled = WuOff.IsEnabled = true; }
     }
 
     private void OnRunClick(object sender, RoutedEventArgs e)

@@ -15,6 +15,9 @@ public partial class App : Application
     public event Action? LiveMetricsChanged;
 
     private System.Threading.Mutex? _instanceMutex;
+    private TrayService? _tray;
+    private System.Threading.EventWaitHandle? _showEvent;
+    public bool IsExiting { get; private set; }
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -24,10 +27,21 @@ public partial class App : Application
         _instanceMutex = new System.Threading.Mutex(true, @"Local\AstraTweak_SingleInstance", out var isFirst);
         if (!isFirst)
         {
-            MessageBox.Show(Loc.T("Astra Tweak zaten açık."), "Astra Tweak", MessageBoxButton.OK, MessageBoxImage.Information);
+            try { System.Threading.EventWaitHandle.OpenExisting(@"Local\AstraTweak_Show").Set(); } catch { }
             Shutdown();
             return;
         }
+        _showEvent = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, @"Local\AstraTweak_Show");
+        var showThread = new System.Threading.Thread(() =>
+        {
+            try
+            {
+                while (!IsExiting && _showEvent.WaitOne(500))
+                    Dispatcher.BeginInvoke(new Action(ShowShell));
+            }
+            catch { }
+        }) { IsBackground = true };
+        showThread.Start();
 
         var coldStart = Stopwatch.StartNew();
         DispatcherUnhandledException += (_, args) =>
@@ -50,7 +64,12 @@ public partial class App : Application
 
         Shell = new MainWindow();
         MainWindow = Shell;
-        Shell.Show();
+        var startInTray = e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
+        if (!startInTray) Shell.Show();
+
+        _tray = new TrayService();
+        if (Settings.GuardEnabled) GuardService.Instance.Start();
+        ApplyStartupRegistration();
 
         var pageArg = e.Args.FirstOrDefault(a => a.StartsWith("--page=", StringComparison.OrdinalIgnoreCase));
         if (pageArg is not null) Shell.Navigate(pageArg["--page=".Length..]);
@@ -77,6 +96,9 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        IsExiting = true;
+        try { GuardService.Instance.Stop(); } catch { }
+        try { _tray?.Dispose(); } catch { }
         Metrics?.Dispose();
         try { _instanceMutex?.ReleaseMutex(); } catch { }
         _instanceMutex?.Dispose();
@@ -125,6 +147,55 @@ public partial class App : Application
     }
 
     public void SaveSettings() => SettingsStore.Save(Settings);
+
+    /// <summary>Shows the main window from the tray (also creates the shell if it was closed).</summary>
+    public void ShowShell()
+    {
+        if (Shell is null || !Shell.IsLoaded)
+        {
+            Shell = new MainWindow();
+            MainWindow = Shell;
+        }
+        Shell.Show();
+        if (Shell.WindowState == WindowState.Minimized) Shell.WindowState = WindowState.Normal;
+        Shell.Activate();
+        Shell.Focus();
+    }
+
+    public void ToggleGuard()
+    {
+        Settings.GuardEnabled = !Settings.GuardEnabled;
+        SaveSettings();
+        if (Settings.GuardEnabled) GuardService.Instance.Start(); else GuardService.Instance.Stop();
+        Dispatcher.BeginInvoke(new Action(() => Toast(Loc.T(Settings.GuardEnabled ? "Astra Guard açık." : "Astra Guard kapalı."))));
+    }
+
+    public void ExitApp()
+    {
+        IsExiting = true;
+        try { GuardService.Instance.Stop(); } catch { }
+        _tray?.Dispose();
+        _tray = null;
+        try { Shell?.Close(); } catch { }
+        Shutdown();
+    }
+
+    /// <summary>Registers or removes the "start to tray" Run key.</summary>
+    public void ApplyStartupRegistration()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", writable: true);
+            if (key == null) return;
+            if (Settings.StartWithWindows)
+            {
+                var exe = Environment.ProcessPath;
+                if (!string.IsNullOrEmpty(exe)) key.SetValue("AstraTweak", $"\"{exe}\" --tray");
+            }
+            else key.DeleteValue("AstraTweak", false);
+        }
+        catch (Exception ex) { AppLog.Write("Startup reg: " + ex.Message); }
+    }
 
     /// <summary>Switches between GPU rendering and the safe software performance mode.</summary>
     public void ApplyHardwareAcceleration()

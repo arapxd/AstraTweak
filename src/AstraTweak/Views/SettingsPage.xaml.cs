@@ -23,6 +23,7 @@ public partial class SettingsPage : UserControl
         RbEn.IsChecked = s.Language == "en";
         MotionToggle.IsChecked = s.Animations;
         HwToggle.IsChecked = s.HardwareAcceleration;
+        StartupToggle.IsChecked = s.StartWithWindows;
         CompactToggle.IsChecked = s.Compact;
         LiveToggle.IsChecked = s.LiveMetrics;
 
@@ -69,6 +70,14 @@ public partial class SettingsPage : UserControl
         App.Current.Settings.Animations = MotionToggle.IsChecked == true;
         App.Current.SaveSettings();
         _shell.ApplyMotion();
+    }
+
+    private void OnStartupChanged(object sender, RoutedEventArgs e)
+    {
+        if (_init) return;
+        App.Current.Settings.StartWithWindows = StartupToggle.IsChecked == true;
+        App.Current.SaveSettings();
+        App.Current.ApplyStartupRegistration();
     }
 
     private void OnHwChanged(object sender, RoutedEventArgs e)

@@ -93,13 +93,19 @@ public static class OptimizeService
             Directory.CreateDirectory(StateDir);
             var state = new OptimizeState { CreatedAt = DateTime.UtcNow, WasLaptop = IsLaptop() };
             var laptop = state.WasLaptop;
+            var ramGb = SystemInfo.RamTotalBytes / 1024.0 / 1024.0 / 1024.0;
+            var oldGpu = IsOldGpu(SystemInfo.GpuName);
+            AppLog.Write($"Optimize facts: laptop={laptop}, ramGb={ramGb:0.#}, oldGpu={oldGpu}, gpu={SystemInfo.GpuName}");
 
-            var entries = BuildRegistryEntries(laptop);
+            var entries = BuildRegistryEntries(laptop, oldGpu);
             var touched = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             stage?.Invoke("services");
             progress?.Report(Loc.T("Servisler ayarlanıyor..."));
-            foreach (var svc in DisabledServices.Concat(ManualServices))
+            var disabledList = DisabledServices.ToList();
+            var manualList = ManualServices.ToList();
+
+            foreach (var svc in disabledList.Concat(manualList))
             {
                 var start = ReadServiceStart(svc);
                 if (start == null) continue;
@@ -107,9 +113,9 @@ public static class OptimizeService
             }
             SaveState(state);
 
-            foreach (var svc in DisabledServices)
+            foreach (var svc in disabledList)
                 TrySetServiceStart(svc, 4);
-            foreach (var svc in ManualServices)
+            foreach (var svc in manualList)
                 TrySetServiceStart(svc, 3);
 
             stage?.Invoke("registry");
@@ -196,11 +202,6 @@ public static class OptimizeService
             stage?.Invoke("onedrive");
             progress?.Report(Loc.T("OneDrive kaldırılıyor..."));
             try { RemoveOneDrive(); } catch (Exception ex) { AppLog.Write("Optimize OneDrive: " + ex.Message); }
-
-            // 8) Windows Update kapatılır
-            stage?.Invoke("update");
-            progress?.Report(Loc.T("Windows Update kapatılıyor..."));
-            DisableWindowsUpdate();
 
             stage?.Invoke("done");
             AppLog.Write("Optimize tamamlandı.");
@@ -293,7 +294,6 @@ public static class OptimizeService
             }
 
             RestoreVisualEffects();
-            RestoreWindowsUpdate();
             if (!string.IsNullOrWhiteSpace(state.PreviousPowerPlan))
                 PowerPlanService.Activate(state.PreviousPowerPlan);
             RestartExplorer();
@@ -311,7 +311,26 @@ public static class OptimizeService
 
     // ------------------------------------------------------------ registry entries
 
-    private static List<RegEntry> BuildRegistryEntries(bool laptop)
+    private static bool IsOldGpu(string gpuName)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(gpuName)) return true;
+            var g = gpuName.ToUpperInvariant();
+            // NVIDIA GTX 10xx / 9xx / 7xx / 6xx and older
+            var m = System.Text.RegularExpressions.Regex.Match(g, @"GTX\s*(\d{3,4})");
+            if (m.Success && int.TryParse(m.Groups[1].Value, out var nv) && nv < 1600) return true;
+            if (g.Contains("GT ") || g.Contains("GTX 4") || g.Contains("GTX 5")) return true;
+            // AMD RX 5xx / 4xx / 3xx / 2xx, R9/R7/R5
+            var rx = System.Text.RegularExpressions.Regex.Match(g, @"RX\s*(\d{3,4})");
+            if (rx.Success && int.TryParse(rx.Groups[1].Value, out var amd) && amd < 5000) return true;
+            if (g.Contains(" R9 ") || g.Contains(" R7 ") || g.Contains(" R5 ")) return true;
+            return false;
+        }
+        catch { return false; }
+    }
+
+    private static List<RegEntry> BuildRegistryEntries(bool laptop, bool oldGpu)
     {
         var list = new List<RegEntry>();
         void D(string hive, string path, string name, int value) => list.Add(new RegEntry(hive, path, name, REG_DWORD, value));
@@ -322,6 +341,7 @@ public static class OptimizeService
         D("HKLM", sp, "SystemResponsiveness", 0);
         D("HKLM", sp, "NoLazyMode", 1);
         const string games = sp + @"\Tasks\Games";
+        D("HKLM", games, "GPU Priority", 8);
         D("HKLM", games, "Priority", 6);
         S("HKLM", games, "Scheduling Category", "High");
         S("HKLM", games, "SFIO Priority", "High");
@@ -333,7 +353,7 @@ public static class OptimizeService
         D("HKLM", @"SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching", "SearchOrderConfig", 0);
         D("HKLM", @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry", 0);
 
-        D("HKLM", @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", 2);
+        D("HKLM", @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", oldGpu ? 1 : 2);
         D("HKLM", @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "TdrDelay", 10);
         D("HKLM", @"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode", 5);
         D("HKLM", @"SOFTWARE\Microsoft\DirectX", "MaxFrameLatency", 1);
@@ -343,11 +363,17 @@ public static class OptimizeService
 
         D("HKLM", @"SYSTEM\CurrentControlSet\Control", "SvcHostSplitThresholdInKB", -1);
         D("HKLM", @"SYSTEM\CurrentControlSet\Control\Session Manager\kernel", "GlobalTimerResolutionRequests", 1);
-        D("HKLM", @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 1);
+        if (!laptop) D("HKLM", @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 1);
         if (!laptop) D("HKLM", @"SYSTEM\CurrentControlSet\Control\Power", "HibernateEnabled", 0);
         D("HKLM", @"SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation", 38);
         D("HKLM", @"SYSTEM\CurrentControlSet\Control\PriorityControl", "IRQ16Priority", 1);
         D("HKLM", @"SYSTEM\CurrentControlSet\Control\PriorityControl", "IRQ8Priority", 1);
+
+        // Bellek bütünlüğü (HVCI) kapat
+        D("HKLM", @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0);
+        // Spectre/Meltdown azaltmalarını kapat
+        D("HKLM", @"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management", "FeatureSettingsOverride", 3);
+        D("HKLM", @"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management", "FeatureSettingsOverrideMask", 3);
 
         S("HKLM", @"SOFTWARE\Classes\AllFilesystemObjects\shellex\ContextMenuHandlers\Copy To", "", "{C2FBB630-2971-11D1-A18C-00C04FD75D13}");
         S("HKLM", @"SOFTWARE\Classes\AllFilesystemObjects\shellex\ContextMenuHandlers\Move To", "", "{C2FBB631-2971-11D1-A18C-00C04FD75D13}");
@@ -386,11 +412,12 @@ public static class OptimizeService
         D("HKLM", nv, "ThreadPriority", 31);
 
         const string gcs = @"System\GameConfigStore";
+        D("HKCU", @"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 1);
         D("HKCU", gcs, "GameDVR_Enabled", 0);
         D("HKCU", gcs, "GameDVR_DSEBehavior", 2);
         D("HKCU", gcs, "GameDVR_FSEBehavior", 2);
         D("HKCU", gcs, "GameDVR_FSEBehaviorMode", 2);
-        D("HKCU", gcs, "GameDVR_HonorUserFSEBehaviorMode", 0);
+        D("HKCU", gcs, "GameDVR_HonorUserFSEBehaviorMode", 1);
         D("HKCU", gcs, "GameDVR_DXGIHonorFSEWindowsCompatible", 0);
         D("HKLM", @"SOFTWARE\Policies\Microsoft\Windows\GameDVR", "AllowGameDVR", 0);
         D("HKLM", @"SOFTWARE\Microsoft\PolicyManager\default\ApplicationManagement\AllowGameDVR", "value", 0);
@@ -659,7 +686,51 @@ public static class OptimizeService
 
     // ------------------------------------------------------------ Windows Update
 
-    private static void DisableWindowsUpdate()
+    public static bool IsWindowsUpdateDisabled() => GetWindowsUpdateMode() == "off";
+
+    /// <summary>"on" | "security" | "off" — reads from the update policy registry.</summary>
+    public static string GetWindowsUpdateMode()
+    {
+        try
+        {
+            using var au = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU");
+            var noAuto = au?.GetValue("NoAutoUpdate") is int n && n == 1;
+            using var wu = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate");
+            var exclDrivers = wu?.GetValue("ExcludeWUDriversInQualityUpdate") is int d && d == 1;
+            var defer = wu?.GetValue("DeferFeatureUpdates") is int df && df == 1;
+            if (noAuto) return "off";
+            if (exclDrivers || defer) return "security";
+            return "on";
+        }
+        catch { return "on"; }
+    }
+
+    public static void SetWindowsUpdateMode(string mode)
+    {
+        if (mode == "off") DisableWindowsUpdate();
+        else if (mode == "security") SecurityWindowsUpdate();
+        else RestoreWindowsUpdate();
+    }
+
+    /// <summary>Only critical security updates: automatic updates stay on, feature/driver updates are blocked.</summary>
+    public static void SecurityWindowsUpdate()
+    {
+        try
+        {
+            RestoreWindowsUpdate();
+            using (var wu = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", true))
+            {
+                wu?.SetValue("ExcludeWUDriversInQualityUpdate", 1, RegistryValueKind.DWord);
+                wu?.SetValue("DeferFeatureUpdates", 1, RegistryValueKind.DWord);
+                wu?.SetValue("DeferFeatureUpdatesPeriodInDays", 365, RegistryValueKind.DWord);
+                wu?.SetValue("BranchReadinessLevel", 20, RegistryValueKind.DWord);
+            }
+            AppLog.Write("Windows Update mode: security only");
+        }
+        catch (Exception ex) { AppLog.Write("WU security: " + ex.Message); }
+    }
+
+    public static void DisableWindowsUpdate()
     {
         try
         {
@@ -681,16 +752,20 @@ public static class OptimizeService
             }
             foreach (var s in new[] { "wuauserv", "UsoSvc", "WaaSMedicSvc", "DoSvc" })
                 TrySetServiceStart(s, 4, force: true);
+            AppLog.Write("Windows Update mode: off");
         }
         catch (Exception ex) { AppLog.Write("WU disable: " + ex.Message); }
     }
 
-    private static void RestoreWindowsUpdate()
+    public static void RestoreWindowsUpdate()
     {
         try
         {
             DeleteValue(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoUpdate");
             DeleteValue(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "ExcludeWUDriversInQualityUpdate");
+            DeleteValue(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "DeferFeatureUpdates");
+            DeleteValue(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "DeferFeatureUpdatesPeriodInDays");
+            DeleteValue(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "BranchReadinessLevel");
             foreach (var s in new[] { "wuauserv", "UsoSvc", "WaaSMedicSvc", "DoSvc" })
             {
                 using var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\" + s, true);
@@ -699,6 +774,7 @@ public static class OptimizeService
                 k.SetValue("Start", def, RegistryValueKind.DWord);
             }
             try { Run("sc.exe", "start wuauserv"); } catch { }
+            AppLog.Write("Windows Update mode: on");
         }
         catch (Exception ex) { AppLog.Write("WU restore: " + ex.Message); }
     }

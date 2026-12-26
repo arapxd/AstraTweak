@@ -14,6 +14,9 @@ public sealed class AppSettings
     public bool Compact { get; set; }
     public bool LiveMetrics { get; set; } = true;
     public bool UpdateChecks { get; set; } = true;
+    public bool GuardEnabled { get; set; } = true;
+    public bool StartWithWindows { get; set; } = true;
+    public bool MinimizeToTray { get; set; } = true;
     public string Profile { get; set; } = "auto";
     public bool TourSeen { get; set; }
     public string PendingVerify { get; set; } = "";

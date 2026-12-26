@@ -10,6 +10,37 @@
             <TextBlock Text="{loc:Tr 'Anahtarı açtığın an uygulanır, kapatınca Windows varsayılanına döner.'}"
                        Style="{StaticResource Subtitle}" />
 
+            <!-- Search -->
+            <Border Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
+                    CornerRadius="10" Padding="12,9" Margin="0,16,0,0" MaxWidth="520" HorizontalAlignment="Left" Width="520">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Path Data="{StaticResource IcoSearch}" Style="{StaticResource Icon}" Width="14" Height="14"
+                          Stroke="{DynamicResource TextTertiary}" VerticalAlignment="Center" />
+                    <TextBox x:Name="SearchBox" Grid.Column="1" Margin="9,0,0,0" Background="Transparent" BorderThickness="0"
+                             Foreground="{DynamicResource TextPrimary}" CaretBrush="{StaticResource Accent}" FontSize="13"
+                             VerticalContentAlignment="Center" TextChanged="OnSearchChanged" />
+                    <TextBlock x:Name="SearchHint" Grid.Column="1" Text="{loc:Tr 'Ayar ara... (Ctrl+F)'}" IsHitTestVisible="False"
+                               Foreground="{DynamicResource TextTertiary}" FontSize="13" Margin="9,0,0,0" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+
+            <!-- Category tabs -->
+            <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                <RadioButton GroupName="TwCat" Style="{StaticResource Segment}" Content="{loc:Tr Tümü}" Tag="all"
+                             IsChecked="True" Checked="OnCategoryChecked" Margin="0,0,6,0" />
+                <RadioButton GroupName="TwCat" Style="{StaticResource Segment}" Content="{loc:Tr Oyun ve Performans}" Tag="game"
+                             Checked="OnCategoryChecked" Margin="0,0,6,0" />
+                <RadioButton GroupName="TwCat" Style="{StaticResource Segment}" Content="{loc:Tr Gizlilik}" Tag="privacy"
+                             Checked="OnCategoryChecked" Margin="0,0,6,0" />
+                <RadioButton GroupName="TwCat" Style="{StaticResource Segment}" Content="{loc:Tr Görünüm}" Tag="look"
+                             Checked="OnCategoryChecked" />
+            </StackPanel>
+            <Border Height="1" Background="{DynamicResource SeparatorBrush}" Margin="0,12,0,0" />
+
             <ItemsControl x:Name="GroupsList" Margin="0,14,0,0">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
@@ -18,29 +49,65 @@
                             <ItemsControl ItemsSource="{Binding Items}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <UniformGrid Columns="2" />
+                                        <UniformGrid Columns="3" />
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Style="{StaticResource TweakCard}">
+                                        <Border Style="{StaticResource TweakCard}" Padding="18,16" Margin="0,0,12,12">
                                             <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <StackPanel Margin="0,0,14,0">
-                                                    <TextBlock Text="{Binding Title}" FontSize="14.5" FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
-                                                    <TextBlock Text="{Binding Desc}" FontSize="12" Margin="0,8,0,0"
-                                                               Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />
-                                                </StackPanel>
-                                                <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}"
-                                                          IsChecked="{Binding IsOn, Mode=OneWay}"
-                                                          IsEnabled="{Binding IsEnabled}"
-                                                          VerticalAlignment="Center"
-                                                          Tag="{Binding}"
-                                                          Click="OnToggleClick" />
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="*" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+
+                                                <!-- Top: icon + title -->
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Path Data="{StaticResource IcoShield}" Style="{StaticResource Icon}"
+                                                          Width="17" Height="17" Stroke="{Binding RiskBrush}" VerticalAlignment="Top"
+                                                          Margin="0,1,0,0" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="14.5" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"
+                                                               Margin="9,0,0,0" LineHeight="19" />
+                                                </Grid>
+
+                                                <!-- Middle: description -->
+                                                <TextBlock Grid.Row="1" Text="{Binding Desc}" FontSize="12" Margin="0,10,0,0"
+                                                           Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                                                           LineHeight="18" />
+
+                                                <!-- Bottom: risk bars + help + toggle -->
+                                                <Grid Grid.Row="2" Margin="0,16,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" ToolTip="{Binding RiskLabel}">
+                                                        <Border Width="4" Height="8" CornerRadius="1.5" Background="{Binding RiskBrush}" VerticalAlignment="Bottom" Margin="0,0,2,0" />
+                                                        <Border Width="4" Height="12" CornerRadius="1.5" Background="{Binding RiskBrush}" VerticalAlignment="Bottom" Margin="0,0,2,0"
+                                                                Visibility="{Binding Bar2Vis}" />
+                                                        <Border Width="4" Height="16" CornerRadius="1.5" Background="{Binding RiskBrush}" VerticalAlignment="Bottom"
+                                                                Visibility="{Binding Bar3Vis}" />
+                                                    </StackPanel>
+                                                    <Border Grid.Column="1" Width="22" Height="22" CornerRadius="11" VerticalAlignment="Center"
+                                                            BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1"
+                                                            Background="{DynamicResource BgInput}" ToolTip="{Binding RiskLabel}" Margin="0,0,10,0">
+                                                        <TextBlock Text="?" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center" Foreground="{DynamicResource TextTertiary}" />
+                                                    </Border>
+                                                    <CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}"
+                                                              IsChecked="{Binding IsOn, Mode=OneWay}"
+                                                              IsEnabled="{Binding IsEnabled}"
+                                                              VerticalAlignment="Center"
+                                                              Tag="{Binding}"
+                                                              Click="OnToggleClick" />
+                                                </Grid>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -50,6 +117,9 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <TextBlock x:Name="EmptyText" Text="{loc:Tr Eşleşen ayar bulunamadı.}" Style="{StaticResource Small}"
+                       HorizontalAlignment="Center" Margin="0,40,0,0" Visibility="Collapsed" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

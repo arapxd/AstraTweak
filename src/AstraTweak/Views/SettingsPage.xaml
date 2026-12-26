@@ -130,6 +130,18 @@
                                 </StackPanel>
                                 <CheckBox x:Name="LiveToggle" Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="True" VerticalAlignment="Center" Click="OnLiveChanged" />
                             </Grid>
+                            <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="0,14,0,14" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Tr Windows başlangıcında tepsiye başla}" Style="{StaticResource Body}" />
+                                    <TextBlock Text="{loc:Tr 'Bilgisayar açılınca uygulama sistem tepsisinde başlar.'}" Style="{StaticResource Small}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <CheckBox x:Name="StartupToggle" Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="True" VerticalAlignment="Center" Click="OnStartupChanged" />
+                            </Grid>
 
 
 
