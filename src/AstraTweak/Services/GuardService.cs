@@ -224,6 +224,22 @@ public sealed class GuardService : IDisposable
 
     // ------------------------------------------------------------ ProBalance
 
+    // Anti-cheat / koruma servislerine asla dokunma (oncelik degistirme, trim yapma)
+    private static readonly string[] AntiCheatHints =
+    [
+        "vgc", "vgk", "easyanticheat", "beservice", "battleye", "esea", "faceit", "xhunter",
+        "anticheat", "anti-cheat", "sguard", "tenprotect", "tphelper", "ace-base", "ace-guard",
+        "nprotect", "gameguard", "mhyprot", "hoopro", "vanguard", "riotclient", "valve",
+        "steamservice", "steamwebhelper", "overwolf", "eac", "pnkbstr", "xigncode", "punkbuster"
+    ];
+
+    private static bool IsAntiCheat(string name)
+    {
+        foreach (var h in AntiCheatHints)
+            if (name.Contains(h, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
     private static readonly HashSet<string> Critical = new(StringComparer.OrdinalIgnoreCase)
     {
         "System", "Idle", "Registry", "smss", "csrss", "wininit", "services", "lsass", "winlogon",
@@ -252,7 +268,7 @@ public sealed class GuardService : IDisposable
                 var pid = p.Id;
                 if (pid == gamePid || pid == fgPid || pid <= 4) continue;
                 var name = p.ProcessName;
-                if (Critical.Contains(name)) continue;
+                if (Critical.Contains(name) || IsAntiCheat(name)) continue;
                 var hasWindow = p.MainWindowHandle != IntPtr.Zero && IsWindowVisible(p.MainWindowHandle);
                 // Only touch background/heavy processes; leave visible foreground-adjacent apps alone except heavy CPU users
                 var cpu = SampleCpu(p);
@@ -321,7 +337,7 @@ public sealed class GuardService : IDisposable
                 var pid = p.Id;
                 if (pid == gamePid || pid <= 4) continue;
                 var name = p.ProcessName;
-                if (Critical.Contains(name)) continue;
+                if (Critical.Contains(name) || IsAntiCheat(name)) continue;
                 if (p.WorkingSet64 < 60L * 1024 * 1024) continue; // skip small ones
                 // Only trim processes that are not in the foreground with a visible window
                 if (p.MainWindowHandle != IntPtr.Zero && IsWindowVisible(p.MainWindowHandle)) continue;
@@ -354,7 +370,7 @@ public sealed class GuardService : IDisposable
             if (pid <= 4) return (0, "");
             using var p = Process.GetProcessById((int)pid);
             var name = p.ProcessName;
-            if (ShellApps.Contains(name)) return (0, "");
+            if (ShellApps.Contains(name) || IsAntiCheat(name)) return (0, "");
 
             // Fullscreen / borderless-fullscreen detection: foreground window covers >= 85% of the primary screen
             if (!GetWindowRect(fg, out var r)) return (0, "");
